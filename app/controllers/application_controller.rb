@@ -10,7 +10,19 @@ class ApplicationController < ActionController::Base
 
   def set_current_company
     # debugger
-    subdomain = request.subdomain
+    # Handle both .localhost and .lvh.me domains
+    host = request.host
+    subdomain = if host.end_with?('.lvh.me')
+      # For lvh.me, extract subdomain manually (e.g., "acme.lvh.me" -> "acme")
+      host.sub('.lvh.me', '').split('.').first
+    elsif host.end_with?('.localhost')
+      # For localhost, extract subdomain manually (e.g., "acme.localhost" -> "acme")
+      host.sub('.localhost', '').split('.').first
+    else
+      # Fallback to Rails default subdomain extraction
+      request.subdomain
+    end
+
     puts "=== SIMPLE DEBUG: Subdomain is '#{subdomain}' from host '#{request.host}'"
     Rails.logger.debug "=== DEBUG: Subdomain detected: #{subdomain.inspect}"
     Rails.logger.debug "=== DEBUG: Full host: #{request.host}"
