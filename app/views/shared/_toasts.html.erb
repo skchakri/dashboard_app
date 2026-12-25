@@ -1,0 +1,7 @@
+<div class="pointer-events-none fixed inset-x-4 bottom-4 z-40 flex flex-col gap-2 sm:left-auto sm:w-96"
+     data-controller="toasts" data-action="toast@window->toasts#add" aria-live="polite">
+  <template data-toasts-target="template" data-type="success"><%= render "shared/toast", type: "success", message: nil %></template>
+  <template data-toasts-target="template" data-type="error"><%= render "shared/toast", type: "error", message: nil %></template>
+  <%= render "shared/toast", type: "success", message: notice if notice %>
+  <%= render "shared/toast", type: "error", message: alert if alert %>
+</div>

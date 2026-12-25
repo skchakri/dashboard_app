@@ -1,9 +1,7 @@
-# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+laptop_business:
+  product: laptop
+  keyword: business
 
-one:
-  product: one
-  keyword: MyString
-
-two:
-  product: two
-  keyword: MyString
+laptop_portable:
+  product: laptop
+  keyword: portable

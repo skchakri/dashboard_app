@@ -1,4 +1,6 @@
 class ApplicationController < ActionController::Base
+  include Paginatable
+
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   # Disabled in development to avoid compatibility issues
   allow_browser versions: :modern unless Rails.env.development?
@@ -9,33 +11,19 @@ class ApplicationController < ActionController::Base
   private
 
   def set_current_company
-    # debugger
-    # Handle both .localhost and .lvh.me domains
-    host = request.host
-    subdomain = if host.end_with?('.lvh.me')
-      # For lvh.me, extract subdomain manually (e.g., "acme.lvh.me" -> "acme")
-      host.sub('.lvh.me', '').split('.').first
-    elsif host.end_with?('.localhost')
-      # For localhost, extract subdomain manually (e.g., "acme.localhost" -> "acme")
-      host.sub('.localhost', '').split('.').first
-    else
-      # Fallback to Rails default subdomain extraction
-      request.subdomain
-    end
+    return if company_subdomain.blank?
 
-    puts "=== SIMPLE DEBUG: Subdomain is '#{subdomain}' from host '#{request.host}'"
-    Rails.logger.debug "=== DEBUG: Subdomain detected: #{subdomain.inspect}"
-    Rails.logger.debug "=== DEBUG: Full host: #{request.host}"
-    Rails.logger.debug "=== DEBUG: Domain: #{request.domain}"
+    @current_company = Company.find_by(subdomain: company_subdomain)
+    redirect_to main_url, allow_other_host: true unless @current_company
+  end
 
-    if subdomain.present?
-      @current_company = Company.find_by_subdomain(subdomain)
-      Rails.logger.debug "=== DEBUG: Company found: #{@current_company&.name}"
-  redirect_to root_url(subdomain: false), allow_other_host: true unless @current_company
-    else
-      @current_company = nil
-      Rails.logger.debug "=== DEBUG: No subdomain, setting company to nil"
-    end
+  # "acme" in acme.example.com, acme.lvh.me and acme.localhost. Nothing on the main domain.
+  def company_subdomain
+    # The two local development domains don't have the usual number of parts, so split them by hand
+    local_domain = %w[localhost lvh.me].find { |domain| request.host == domain || request.host.end_with?(".#{domain}") }
+    return request.subdomain unless local_domain
+
+    request.host.delete_suffix(local_domain).split(".").first
   end
 
   def current_company
@@ -65,5 +53,20 @@ class ApplicationController < ActionController::Base
 
   def require_admin!
     redirect_to dashboard_path unless current_user_admin?
+  end
+
+  # The address without a company, where people choose one. Works on any domain and port.
+  def main_url
+    "#{request.protocol}#{main_host_with_port}/"
+  end
+  helper_method :main_url
+
+  def company_url(company, path = "/login")
+    "#{request.protocol}#{company.subdomain}.#{main_host_with_port}#{path}"
+  end
+  helper_method :company_url
+
+  def main_host_with_port
+    request.host_with_port.delete_prefix("#{company_subdomain}.")
   end
 end

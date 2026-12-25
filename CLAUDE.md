@@ -11,10 +11,10 @@ Rails 8 multi-tenant dashboard application for product management and AI-powered
 - **Framework**: Rails 8 (actually ~7.2.2)
 - **Database**: SQLite3 (dev/test), MySQL (production)
 - **Authentication**: Custom Rails authentication with bcrypt
-- **AI Integration**: RubyLLM gem for OpenAI API (GPT models + DALL-E)
-- **Frontend**: TailwindCSS (CDN), Flowbite components, Hotwire (Turbo/Stimulus)
+- **AI Integration**: RubyLLM gem for OpenAI API (text only; the image models it was built for were shut down in 2026)
+- **Frontend**: Tailwind CSS v4 (`tailwindcss-rails`, no Node), Hotwire (Turbo/Stimulus) through importmap
 - **File Storage**: Active Storage
-- **Background Jobs**: Active Job (ImageGenerationJob)
+- **Background Jobs**: Active Job (`ImageGenerationJob`, currently not enqueued anywhere)
 
 ## Development Commands
 
@@ -63,7 +63,7 @@ rails credentials:edit            # Edit encrypted credentials (for OpenAI key)
 - All user sessions, products, markets, categories are scoped to `current_company`
 - Routes are constrained by subdomain in [config/routes.rb](config/routes.rb)
 - Users belong to a company and cannot access other companies' data
-- Root domain (no subdomain) shows company selection page
+- Root domain (no subdomain) shows company selection page; `/login` there leads to it, because people sign in at their company's own address
 
 **Key Models**:
 - `Company` → has_many users, products, markets, categories
@@ -79,7 +79,7 @@ rails credentials:edit            # Edit encrypted credentials (for OpenAI key)
 - `current_user` scoped to `current_company.users` for tenant isolation
 - User roles: `:admin` (system management) and `:user` (product operations)
 - Admin routes protected with subdomain constraints and `require_admin!`
-- Sessions stored with `user_id` only; company determined from subdomain
+- Sessions stored with `user_id` only, in a cookie for that one address; company determined from subdomain
 
 ## Product Management System
 
@@ -90,10 +90,10 @@ Products support **market-specific variants** with localized names, descriptions
 - Methods: `product.display_name(market)`, `product.display_description(market)`, `product.display_price(market)`
 - Products can have multiple categories and keywords
 - `ProductImage` stores images with Active Storage attachments or `image_url` field
-- Status enum: draft, published, archived
+- Status enum: active, inactive, discontinued
 - Bulk import via JSON (see [test_import.json](test_import.json) for format)
 
-**Import Format**: JSON array of products with keys: sku, base_name, base_description, base_price, status, categories (array), keywords (array), markets (array with name, description, price overrides), images (array with urls/alt_text)
+**Import Format**: JSON array of products with keys: sku, base_name, base_description, base_price, status, categories (array), keywords (array), markets (object keyed by market code, with name, description, price overrides), images (array with urls/alt_text)
 
 ## AI Content Generation System
 
@@ -105,23 +105,21 @@ Three-tier service architecture for social media content/image generation:
    - Returns array of platform-specific content + images
 
 2. **ContentGenerationService** - Generates text content via OpenAI
-   - Uses RubyLLM gem to call GPT models (configured per company in `AiModel`)
+   - Uses RubyLLM gem to call GPT models (configured per company in `AiModel`; `AiModel::TEXT_MODELS` lists the ones on offer and when OpenAI ends them)
    - Builds prompts with product details, audience descriptions, tone guidelines
    - Returns JSON: {content (HTML-styled), title, hashtags, call_to_action}
    - Falls back to template content if API unavailable
    - Logs usage to `AiUsageLog` for cost tracking
 
-3. **ImageGenerationService** - Generates images via DALL-E
-   - Uses RubyLLM::Image.paint with configured model (dall-e-3/dall-e-2)
-   - Generates 4 image variants per platform
-   - Falls back to stock images (Unsplash, Picsum) if API unavailable
-   - Caches verification errors (organization must be verified) for 1 hour
-   - Can be disabled via admin settings (image_model: "disabled")
+3. **ImageGenerationService** - Returns 4 stock images per platform (Unsplash, Picsum, a name card)
+   - AI images are off: OpenAI shut down the models it was written for (dall-e-2, dall-e-3, gpt-image-1), so `AiModel::IMAGE_MODELS` is empty
+   - To bring them back: add a current model to `IMAGE_MODELS` (its setting then appears), and make the service read the `RubyLLM::Image` object that `RubyLLM::Image.paint` returns, which it doesn't do yet
+   - The product's own photos come first on the post page and are selected by default
 
 **AI Configuration**:
 - OpenAI API key: `Rails.application.credentials.dig(:openai, :api_key)` or `ENV['OPENAI_API_KEY']`
 - Per-company model config in `ai_models` table (generative_model, image_model)
-- Cached as `"ai_models:#{company_subdomain}:generative"` and `:image`
+- `AiModel.text_model_for(company)` returns the saved model, or the default once OpenAI has retired the saved one
 - Usage tracked in `ai_usage_logs` with token counts, costs (in cents), metadata
 
 **Supported Parameters**:
@@ -136,7 +134,7 @@ Accessible to users with `role: :admin` at subdomain-scoped routes:
 - **User Management** (`/admin/users`) - Create/delete users, assign roles
 - **Product Management** (`/admin/products`) - CRUD, bulk JSON import
 - **Categories & Markets** (`/admin/categories`, `/admin/markets`) - Manage taxonomies
-- **AI Model Configuration** (`/admin/ai_models`) - Select GPT model and image model per company
+- **AI Model Configuration** (`/admin/ai_models`) - Select the GPT model per company
 - **Cost Reports** (`/admin/cost_reports`) - View AI usage costs by user/company with export
 
 ## Key Files & Locations
@@ -179,13 +177,22 @@ Access via subdomain: http://acme.localhost:3000, http://techsolutions.localhost
 2. Form submits to `/products/:id/promote` POST with audience/tone params
 3. SocialContentGenerationService generates content + images
 4. Results displayed with platform-specific previews
-5. Regenerate button allows retrying with same params
+5. "Write another version" and "Get other images" retry with the same params. Posting happens on the network itself: the page offers copy, download and a link
 6. All usage logged to AiUsageLog for cost reporting
+
+## UI
+
+- **Styles**: [app/assets/tailwind/application.css](app/assets/tailwind/application.css) holds the color tokens (light and dark) and the shared component classes (`btn`, `input`, `panel`, `badge`, `chip`, `choice`, `ticket`, `data-table`). Use tokens such as `bg-surface` and `text-muted`, never raw colors. `rails server` rebuilds the CSS in development
+- **Helpers**: `icon("name")` for icons, `page_header`, `money`, `long_date`, `price_ticket`
+- **JavaScript**: Stimulus controllers in [app/javascript/controllers/](app/javascript/controllers/). `lib/confirm.js` replaces browser confirm dialogs, so use `data: { turbo_confirm: "..." }`
+- **Forms go through Turbo**: redirect with `status: :see_other` and re-render errors with `status: :unprocessable_entity`
+- No popups (`window.open`); the price tag is the one loud element, and each page has one primary button
 
 ## Testing Notes
 
 - Test framework: Minitest (Rails default)
 - Tests in [test/](test/) directory
-- Fixtures not heavily used; prefer factories or inline test data
+- Fixtures describe two companies with a small catalog; `sign_in_as(users(:acme_admin))` signs in. Tests never call an AI provider
 - Controller tests check authentication and authorization
+- [test/system/](test/system/) runs the main tasks in a real browser: `rails test:system` (needs Chrome)
 - Model tests validate associations and business logic

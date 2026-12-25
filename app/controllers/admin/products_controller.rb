@@ -1,137 +1,138 @@
 class Admin::ProductsController < ApplicationController
+  include Admin::TargetCompany
+
   layout "dashboard"
 
-  before_action :require_admin!
-  before_action :set_target_company
+  MAX_IMPORT_SIZE = 10.megabytes
+
   before_action :set_product, only: [ :show, :edit, :update, :destroy ]
 
   def index
-    @products = @target_company.products.includes(:categories, :markets)
+    @status_counts = @target_company.products.group(:status).count
+    products = @target_company.products.search(params[:q])
+    products = products.where(status: params[:status]) if Product.statuses.key?(params[:status])
+    products = products.with_issue(params[:issue]) if Product::ISSUES.include?(params[:issue])
+    @products = paginate(products.with_display_data.includes(:markets).order(:base_name, :id), total: products.count)
   end
 
   def new
-    @product = @target_company.products.build
+    @product = @target_company.products.build(status: :active, stock_quantity: 0, track_inventory: true)
+    build_listings(available: true)
   end
 
   def create
     @product = @target_company.products.build(product_params)
 
     if @product.save
-      redirect_to admin_products_path, notice: "Product created successfully."
+      redirect_to admin_product_path(@product), notice: "#{@product.base_name} was added.", status: :see_other
     else
+      build_listings
       render :new, status: :unprocessable_entity
     end
   end
 
   def show
-    @markets = @target_company.markets.active
-    @selected_market = params[:market_id].present? ? @target_company.markets.find(params[:market_id]) : nil
+    @markets = @target_company.markets.active.order(:name)
+    @selected_market = @markets.find_by(id: params[:market_id])
   end
 
   def edit
+    build_listings
   end
 
   def update
     if @product.update(product_params)
-      redirect_to admin_product_path(@product), notice: "Product updated successfully."
+      redirect_to admin_product_path(@product), notice: "Changes to #{@product.base_name} were saved.", status: :see_other
     else
+      build_listings
       render :edit, status: :unprocessable_entity
     end
   end
 
   def destroy
     @product.destroy
-    redirect_to admin_products_path, notice: "Product deleted successfully."
+    redirect_to admin_products_path, notice: "#{@product.base_name} was deleted.", status: :see_other
   end
 
   def upload
     # Show upload form
   end
 
+  def sample
+    send_file Rails.root.join("db/sample_products_20.json"), type: :json, filename: "sample_products_20.json"
+  end
+
   def import
-    unless params[:json_file].present?
-      redirect_to upload_admin_products_path, alert: "Please select a JSON file."
-      return
+    file = params[:json_file]
+    return redirect_to(upload_admin_products_path, alert: "Choose a JSON file first.", status: :see_other) if file.blank?
+    return render_import_errors([ "The file is larger than 10 MB. Split it into smaller files." ]) if file.size > MAX_IMPORT_SIZE
+
+    rows = JSON.parse(file.read)
+    return render_import_errors([ "The file has to contain a list of products, starting with [ and ending with ]." ]) unless rows.is_a?(Array)
+
+    counts, errors = import_rows(rows)
+    if errors.empty?
+      redirect_to admin_products_path, notice: "Import finished: #{import_summary(counts)}.", status: :see_other
+    else
+      render_import_errors(errors, summary: import_summary(counts))
     end
-
-    begin
-      file_content = params[:json_file].read
-      products_data = JSON.parse(file_content)
-
-      created_count = 0
-      updated_count = 0
-      errors = []
-
-      products_data.each_with_index do |product_data, index|
-        unless product_data["sku"].present?
-          errors << "Product #{index + 1}: SKU is required"
-          next
-        end
-
-        result = ProductImportService.new(@target_company, product_data).call
-        if result[:success]
-          if result[:action] == "created"
-            created_count += 1
-          else
-            updated_count += 1
-          end
-        else
-          errors << "Product #{index + 1} (SKU: #{product_data['sku']}): #{result[:errors].join(', ')}"
-        end
-      end
-
-      total_processed = created_count + updated_count
-
-      if errors.empty?
-        message = []
-        message << "Created #{created_count} new products" if created_count > 0
-        message << "Updated #{updated_count} existing products" if updated_count > 0
-        redirect_to admin_products_path, notice: "Successfully processed #{total_processed} products. #{message.join(', ')}"
-      else
-        notice_parts = []
-        notice_parts << "Created #{created_count} products" if created_count > 0
-        notice_parts << "Updated #{updated_count} products" if updated_count > 0
-
-        flash[:notice] = notice_parts.join(", ") if notice_parts.any?
-        flash[:alert] = "#{errors.size} errors occurred: #{errors.join('; ')}"
-        redirect_to upload_admin_products_path
-      end
-
-    rescue JSON::ParserError => e
-      redirect_to upload_admin_products_path, alert: "Invalid JSON file: #{e.message}"
-    rescue StandardError => e
-      redirect_to upload_admin_products_path, alert: "Import failed: #{e.message}"
-    end
+  rescue JSON::ParserError => e
+    render_import_errors([ "This isn't valid JSON. #{e.message.truncate(200)}" ])
   end
 
   private
 
-  def set_target_company
-    if current_company&.subdomain == "default"
-      # Default admin can select company
-      @target_company = params[:company_id].present? ? Company.find(params[:company_id]) : nil
-      @companies = Company.where.not(subdomain: "default")
-    else
-      # Company-specific admin
-      @target_company = current_company
+  def import_rows(rows)
+    counts = Hash.new(0)
+    errors = []
+
+    rows.each.with_index(1) do |row, number|
+      if !row.is_a?(Hash) || row["sku"].blank?
+        errors << "Product #{number}: the SKU is missing."
+        next
+      end
+
+      result = ProductImportService.new(@target_company, row).call
+      if result[:success]
+        counts[result[:action]] += 1
+      else
+        errors << "Product #{number} (#{row["sku"]}): #{result[:errors].join(", ")}"
+      end
     end
 
-    unless @target_company
-      redirect_to admin_products_path, alert: "Please select a company."
-    end
+    [ counts, errors ]
+  end
+
+  def import_summary(counts)
+    return "no products were changed" if counts.empty?
+
+    counts.map { |action, count| "#{helpers.pluralize(count, "product")} #{action}" }.to_sentence
+  end
+
+  def render_import_errors(errors, summary: nil)
+    @import_errors = errors
+    @import_summary = summary
+    render :upload, status: :unprocessable_entity
   end
 
   def set_product
     @product = @target_company.products.find(params[:id])
   end
 
+  # One form row per market, whether or not the product is sold there yet
+  def build_listings(available: false)
+    listings = @product.product_markets.index_by(&:market_id)
+    @listings = @target_company.markets.order(:name).map do |market|
+      listings[market.id] || ProductMarket.new(market: market, available: available)
+    end
+  end
+
   def product_params
     params.require(:product).permit(
       :sku, :status, :stock_quantity, :track_inventory, :featured,
-      :base_name, :base_description, :base_price,
+      :base_name, :base_description, :base_price, :keyword_list,
       category_ids: [],
-      product_keywords_attributes: [ :id, :keyword, :_destroy ],
-      product_images_attributes: [ :id, :alt_text, :sort_order, :image, :_destroy ],
+      product_images_attributes: [ :id, :alt_text, :sort_order, :image, :image_url, :_destroy ],
       product_markets_attributes: [ :id, :market_id, :name, :description, :price, :available, :special_price, :special_price_start, :special_price_end, :_destroy ]
     )
   end

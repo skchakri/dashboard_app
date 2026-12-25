@@ -29,6 +29,14 @@ port ENV.fetch("PORT", 3000)
 # Allow puma to be restarted by `bin/rails restart` command.
 plugin :tmp_restart
 
+# Rebuild the styles as files change. A fresh checkout has none yet, so build them once before
+# the first request.
+if ENV.fetch("RAILS_ENV", "development") == "development"
+  root = File.expand_path("..", __dir__)
+  system("bin/rails", "tailwindcss:build", chdir: root) unless File.exist?("#{root}/app/assets/builds/tailwind.css")
+  plugin :tailwindcss
+end
+
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.
 # In other environments, only set the PID file if requested.
 pidfile ENV["PIDFILE"] if ENV["PIDFILE"]

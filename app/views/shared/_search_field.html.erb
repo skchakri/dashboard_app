@@ -1,0 +1,7 @@
+<%# locals: (form:, label:) -%>
+<div class="relative min-w-56 flex-1">
+  <%= form.label :q, label, class: "sr-only" %>
+  <%= icon "search", size: 18, class: "text-muted pointer-events-none absolute top-1/2 left-3 -translate-y-1/2" %>
+  <%= form.search_field :q, value: params[:q], placeholder: label, autocomplete: "off", class: "input pl-10",
+        data: { action: "input->autosubmit#submitSoon" } %>
+</div>

@@ -1,0 +1,44 @@
+<div class="flex min-h-18 items-center px-4 pr-14 lg:pr-4">
+  <%= link_to current_user_admin? ? admin_dashboard_path : dashboard_path, class: "flex max-w-full min-w-0 items-center gap-2.5 rounded-lg" do %>
+    <% if current_company.icon.attached? %>
+      <%= image_tag current_company.icon, alt: "", class: "size-9 rounded-lg object-cover" %>
+      <span class="truncate font-bold"><%= current_company.name %></span>
+    <% else %>
+      <span class="ticket bg-primary text-on-primary max-w-full text-xl"><span class="truncate"><%= current_company.name %></span></span>
+    <% end %>
+  <% end %>
+</div>
+
+<nav aria-label="Main" class="flex-1 overflow-y-auto px-3 py-2">
+  <ul class="space-y-1">
+    <% nav_items.each do |item| %>
+      <% current = item[:controllers].include?(controller_path) %>
+      <li>
+        <%= link_to item[:path],
+              "aria-current": (request.path == item[:path] ? "page" : "true" if current),
+              class: "text-muted hover:bg-sunken hover:text-ink aria-[current]:bg-primary-soft aria-[current]:text-primary-ink flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors duration-150 aria-[current]:font-semibold lg:min-h-10" do %>
+          <%= icon item[:icon] %>
+          <%= item[:label] %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</nav>
+
+<div class="border-line border-t p-3">
+  <button type="button" data-controller="theme" data-action="theme#toggle"
+          class="text-muted hover:bg-sunken hover:text-ink flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors duration-150 lg:min-h-10">
+    <span class="flex items-center gap-3 dark:hidden"><%= icon "moon" %> Dark theme</span>
+    <span class="hidden items-center gap-3 dark:flex"><%= icon "sun" %> Light theme</span>
+  </button>
+
+  <div class="mt-2 flex items-center gap-3 px-3 py-1">
+    <div class="min-w-0 flex-1">
+      <p class="truncate text-sm font-semibold"><%= current_user.display_name %></p>
+      <p class="text-muted truncate text-sm" title="<%= current_user.email %>"><%= current_user.email %></p>
+    </div>
+    <%= button_to logout_path, method: :delete, class: "btn btn-icon text-muted hover:bg-sunken hover:text-ink", form: { class: "contents" }, "aria-label": "Sign out", title: "Sign out" do %>
+      <%= icon "log-out" %>
+    <% end %>
+  </div>
+</div>

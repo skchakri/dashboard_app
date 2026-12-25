@@ -1,9 +1,7 @@
-# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+laptop_electronics:
+  product: laptop
+  category: electronics
 
-one:
-  product: one
-  category: one
-
-two:
-  product: two
-  category: two
+kettle_home:
+  product: kettle
+  category: home

@@ -61,11 +61,7 @@ class ContentGenerationService
   end
 
   def load_configured_generative_model
-    company_key = @product.company.subdomain
-    configured_model = Rails.cache.read("ai_models:#{company_key}:generative")
-
-    # Default to gpt-4o-mini if no model is configured
-    configured_model || "gpt-4o-mini"
+    AiModel.text_model_for(@product.company)
   end
 
   def log_usage(prompt, response, platform_config)
@@ -235,17 +231,22 @@ class ContentGenerationService
     hashtags.empty? ? generate_default_hashtags : hashtags
   end
 
+  # Networks end a hashtag at the first space or hyphen, so "LAPTOP-001" becomes "laptop001".
+  def hashtag(name)
+    name.downcase.gsub(/[^\p{L}\p{N}_]/, "")
+  end
+
   def generate_default_hashtags
-    base_tags = [ @product.sku.downcase ]
-    base_tags += @product.categories.pluck(:name).map(&:downcase)
-    base_tags += [ @market&.name&.downcase ].compact
+    base_tags = [ @product.sku, *@product.categories.pluck(:name), @market&.name ].compact.map { |name| hashtag(name) }
     base_tags += [ "sale", "product", "quality" ]
     base_tags.uniq.first(5)
   end
 
   def create_fallback_content(platform_config)
     product_name = @product.display_name(@market)
-    price = "#{@market&.currency || '$'}#{@product.display_price(@market)}"
+    price = ApplicationController.helpers.money(@product.display_price(@market), @market&.currency)
+    on_offer = @product.on_offer_in?(@market)
+    sku_tag = "##{hashtag(@product.sku)}"
 
     # Add tone-based variations to fallback content
     tone_emoji = case @message_tone
@@ -259,9 +260,9 @@ class ContentGenerationService
 
     audience_context = case @audience_type
     when "millennials", "gen_z" then "Perfect for your lifestyle! "
-    when "professionals" then "Boost your productivity with "
-    when "parents" then "Great for families - "
-    when "students" then "Student-friendly and affordable - "
+    when "professionals" then "Built to boost your productivity! "
+    when "parents" then "Great for families! "
+    when "students" then "Student-friendly and affordable! "
     else ""
     end
 
@@ -277,21 +278,21 @@ class ContentGenerationService
 
     fallback_content = case platform_config[:platform]
     when "twitter"
-      "#{tone_emoji} <strong>#{audience_context}#{product_name}!</strong> <span style='color: #{tone_colors[:primary]}'>Quality you can trust</span> at <strong>#{price}</strong>. Perfect choice! #{tone_emoji} ##{@product.sku.downcase} #quality"
+      "#{tone_emoji} <strong>#{audience_context}#{product_name}!</strong> <span style='color: #{tone_colors[:primary]}'>Quality you can trust</span> at <strong>#{price}</strong>. Perfect choice! #{tone_emoji} #{sku_tag} #quality"
     when "instagram"
-      "#{tone_emoji} <strong>#{product_name}</strong> #{tone_emoji}\n\n<em>#{audience_context}#{@product.display_description(@market)}</em>\n\n<span style='color: #{tone_colors[:primary]}'>Get yours for <strong>#{price}!</strong></span> #{tone_emoji}\n\n##{@product.sku.downcase} #quality #lifestyle #musthave"
+      "#{tone_emoji} <strong>#{product_name}</strong> #{tone_emoji}\n\n<em>#{audience_context}#{@product.display_description(@market)}</em>\n\n<span style='color: #{tone_colors[:primary]}'>Get yours for <strong>#{price}!</strong></span> #{tone_emoji}\n\n#{sku_tag} #quality #lifestyle #musthave"
     when "linkedin"
-      "#{audience_context}Introducing <strong>#{product_name}</strong> - a <span style='color: #{tone_colors[:primary]}'>professional solution</span> that delivers quality and value.\n\n<em>#{@product.display_description(@market)}</em>\n\nAvailable now for <strong>#{price}</strong>.\n\n##{@product.sku.downcase} #business #quality #professional"
+      "#{audience_context}Introducing <strong>#{product_name}</strong> - a <span style='color: #{tone_colors[:primary]}'>professional solution</span> that delivers quality and value.\n\n<em>#{@product.display_description(@market)}</em>\n\nAvailable now for <strong>#{price}</strong>.\n\n#{sku_tag} #business #quality #professional"
     when "facebook"
-      "#{tone_emoji} <strong>Hey everyone!</strong> #{audience_context}<span style='color: #{tone_colors[:primary]}'>#{product_name}</span> is exactly what you've been looking for!\n\n<em>#{@product.display_description(@market)}</em>\n\n💰 <strong>Special price: #{price}</strong>\n\nWho else thinks this looks <span style='color: #{tone_colors[:secondary]}'>amazing</span>? Tag a friend who needs to see this! #{tone_emoji}\n\n##{@product.sku.downcase} #quality #amazing"
+      "#{tone_emoji} <strong>Hey everyone!</strong> #{audience_context}<span style='color: #{tone_colors[:primary]}'>#{product_name}</span> is exactly what you've been looking for!\n\n<em>#{@product.display_description(@market)}</em>\n\n💰 <strong>#{on_offer ? "Special price" : "Price"}: #{price}</strong>\n\nWho else thinks this looks <span style='color: #{tone_colors[:secondary]}'>amazing</span>? Tag a friend who needs to see this! #{tone_emoji}\n\n#{sku_tag} #quality #amazing"
     else
-      "#{tone_emoji} #{audience_context}Check out <strong>#{product_name}!</strong> <em>#{@product.display_description(@market)}</em> Available for <span style='color: #{tone_colors[:primary]}'>#{price}</span>. ##{@product.sku.downcase} #quality"
+      "#{tone_emoji} #{audience_context}Check out <strong>#{product_name}!</strong> <em>#{@product.display_description(@market)}</em> Available for <span style='color: #{tone_colors[:primary]}'>#{price}</span>. #{sku_tag} #quality"
     end
 
     {
       platform: platform_config[:platform],
       content: fallback_content,
-      title: "#{tone_emoji} #{product_name} - Special Offer! #{tone_emoji}",
+      title: [ tone_emoji, product_name, ("- Special Offer!" if on_offer), tone_emoji ].compact.join(" "),
       hashtags: generate_default_hashtags,
       character_count: fallback_content.length,
       max_chars: platform_config[:max_chars]

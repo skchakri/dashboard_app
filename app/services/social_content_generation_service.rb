@@ -27,7 +27,8 @@ class SocialContentGenerationService
     )
   end
 
-  def generate_content
+  # Pass images: false when only new text is needed, so no images are generated or paid for.
+  def generate_content(images: true)
     platform_configs = get_platform_configs
     generated_contents = []
 
@@ -36,7 +37,7 @@ class SocialContentGenerationService
       content = @content_service.generate_content_for_platform(platform_config)
 
       # Generate images using ImageGenerationService
-      content[:images] = @image_service.generate_images_for_platform(platform_config)
+      content[:images] = @image_service.generate_images_for_platform(platform_config) if images
 
       generated_contents << content
     end

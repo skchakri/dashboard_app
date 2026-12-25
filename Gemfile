@@ -26,8 +26,8 @@ gem "bcrypt", "~> 3.1.7"
 
 # Rails authentication comes built-in with Rails 8
 
-# TailwindCSS for styling - will install separately
-# gem "tailwindcss-rails"
+# Tailwind CSS v4, compiled at build time (no Node, no CDN) [https://github.com/rails/tailwindcss-rails]
+gem "tailwindcss-rails", "~> 4.3"
 
 # Active Storage for file uploads
 gem "image_processing", "~> 1.2"

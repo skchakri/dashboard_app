@@ -106,11 +106,7 @@ class ImageGenerationService
   end
 
   def load_configured_image_model
-    ai_model = AiModel.find_by(company: @product.company)
-    configured_model = ai_model&.image_model
-
-    # Default to dall-e-3 if no model is configured
-    configured_model || "dall-e-3"
+    AiModel.image_model_for(@product.company)
   end
 
   def log_image_usage(prompt, response, platform_config)
@@ -218,9 +214,9 @@ class ImageGenerationService
     width, height = platform_config[:image_size].split("x").map(&:to_i)
 
     image_sources = [
-      # Lorem Picsum - simple format that always works
+      # Lorem Picsum - the seed keeps the preview, the download and the chosen image identical
       {
-        url: "https://picsum.photos/#{width}/#{height}",
+        url: "https://picsum.photos/seed/#{SecureRandom.hex(4)}/#{width}/#{height}",
         type: "generated_placeholder"
       },
       # Business-focused stock image from Unsplash
@@ -230,7 +226,7 @@ class ImageGenerationService
       },
       # Professional placeholder with good colors
       {
-        url: "https://via.placeholder.com/#{width}x#{height}/2563eb/ffffff?text=#{@product.base_name.slice(0, 8)}",
+        url: "https://via.placeholder.com/#{width}x#{height}/2563eb/ffffff?text=#{ERB::Util.url_encode(@product.base_name.truncate(24, separator: " ", omission: ""))}",
         type: "text_placeholder"
       },
       # Technology-focused image from Unsplash

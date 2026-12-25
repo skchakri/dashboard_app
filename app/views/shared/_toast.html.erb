@@ -1,0 +1,9 @@
+<% error = type == "error" %>
+<%= tag.div class: "toast", role: ("alert" if error), data: { toasts_target: "item", type: type, turbo_temporary: true,
+      action: "mouseenter->toasts#hold mouseleave->toasts#release focusin->toasts#hold focusout->toasts#release" } do %>
+  <%= icon error ? "circle-x" : "circle-check", class: "mt-1.5 #{error ? "text-danger" : "text-primary"}" %>
+  <p class="min-w-0 flex-1 py-1.5 wrap-break-word" data-message><%= message %></p>
+  <button type="button" class="btn btn-icon text-muted hover:bg-sunken hover:text-ink size-8" data-action="toasts#dismiss" aria-label="Dismiss message">
+    <%= icon "x", size: 18 %>
+  </button>
+<% end %>

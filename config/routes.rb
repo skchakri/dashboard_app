@@ -10,6 +10,7 @@ Rails.application.routes.draw do
       resources :products do
         collection do
           get :upload
+          get :sample
           post :import
         end
       end
@@ -30,7 +31,6 @@ Rails.application.routes.draw do
     get "login", to: "sessions#new"
     post "login", to: "sessions#create"
     delete "logout", to: "sessions#destroy"
-    get "logout", to: "sessions#destroy"
 
     # Dashboard routes with subdomain
     get "dashboard", to: "dashboard#index"

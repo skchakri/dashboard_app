@@ -1,11 +1,12 @@
-# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+acme:
+  name: ACME Corp
+  subdomain: acme
 
-one:
-  name: MyString
-  subdomain: MyString
-  icon: MyString
+tech:
+  name: Tech Solutions
+  subdomain: techsolutions
 
-two:
-  name: MyString
-  subdomain: MyString
-  icon: MyString
+# Its admins manage every other company
+default:
+  name: Head Office
+  subdomain: default

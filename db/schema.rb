@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2025_09_01_015700) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_24_200000) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -132,9 +132,9 @@ ActiveRecord::Schema[7.2].define(version: 2025_09_01_015700) do
     t.bigint "market_id", null: false
     t.string "name"
     t.text "description"
-    t.decimal "price", precision: 10
+    t.decimal "price", precision: 10, scale: 2
     t.boolean "available"
-    t.decimal "special_price", precision: 10
+    t.decimal "special_price", precision: 10, scale: 2
     t.date "special_price_start"
     t.date "special_price_end"
     t.datetime "created_at", null: false
@@ -151,7 +151,7 @@ ActiveRecord::Schema[7.2].define(version: 2025_09_01_015700) do
     t.boolean "featured"
     t.string "base_name"
     t.text "base_description"
-    t.decimal "base_price", precision: 10
+    t.decimal "base_price", precision: 10, scale: 2
     t.bigint "company_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false

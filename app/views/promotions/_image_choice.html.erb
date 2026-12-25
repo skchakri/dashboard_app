@@ -1,0 +1,10 @@
+<%# Also cloned by post_controller.js for new images, so keep the data attributes in step. %>
+<%# locals: (platform:, url:, variant:, source:, index:, product_photo:) -%>
+<div class="choice overflow-hidden p-0" data-image-choice <%= "data-product-photo" if product_photo %>>
+  <%= tag.input type: "radio", name: "image-#{platform}", value: url, checked: index == 0, "aria-label": ("Image #{index + 1}, #{source}" if index), class: "z-10", data: { filename: ("#{platform}-#{variant}" if variant) } %>
+  <span class="bg-sunken relative block aspect-4/3">
+    <%= tag.img src: url, alt: "", loading: ("lazy" if url), class: "size-full object-cover", data: { action: "error->post#imageFailed" } %>
+    <span class="text-muted absolute inset-0 flex items-center justify-center px-2 text-center text-sm" data-image-error hidden>Couldn't load</span>
+  </span>
+  <span class="block px-2.5 py-2 text-sm font-medium" data-image-source><%= source %></span>
+</div>

@@ -2,6 +2,8 @@ class User < ApplicationRecord
   has_secure_password
   belongs_to :company
   belongs_to :market, optional: true
+  # Usage history is what the cost reports are built from, so it must outlive clean-ups
+  has_many :ai_usage_logs, dependent: :restrict_with_error
 
   validates :email, presence: true, uniqueness: { scope: :company_id },
             format: { with: URI::MailTo::EMAIL_REGEXP }

@@ -28,31 +28,18 @@ class AiUsageLog < ApplicationRecord
     for_user(user).sum(:cost_cents) / 100.0
   end
 
-  def self.usage_summary_by_user(company, limit = 50, page = 1)
-    per_page = 20
-    offset = (page - 1) * per_page
-
-    select('users.email, users.id as user_id,
-            COUNT(*) as total_requests,
-            SUM(CASE WHEN model_type = \'text\' THEN 1 ELSE 0 END) as text_requests,
-            SUM(CASE WHEN model_type = \'image\' THEN 1 ELSE 0 END) as image_requests,
-            SUM(input_tokens) as total_input_tokens,
-            SUM(output_tokens) as total_output_tokens,
-            SUM(cost_cents) as total_cost_cents')
-      .joins(:user)
-      .where(company: company)
-      .group("users.id, users.email")
-      .order("total_cost_cents DESC")
-      .limit(per_page)
-      .offset(offset)
-  end
-
-  def self.usage_summary_count(company)
+  # One row per user with their totals, most expensive first. Chain it onto any scope.
+  def self.usage_by_user
     joins(:user)
-      .where(company: company)
-      .group("users.id")
-      .count
-      .size
+      .select("users.email, users.id as user_id,
+              COUNT(*) as total_requests,
+              SUM(CASE WHEN model_type = 'text' THEN 1 ELSE 0 END) as text_requests,
+              SUM(CASE WHEN model_type = 'image' THEN 1 ELSE 0 END) as image_requests,
+              SUM(input_tokens) as total_input_tokens,
+              SUM(output_tokens) as total_output_tokens,
+              SUM(cost_cents) as total_cost_cents")
+      .group("users.id, users.email")
+      .order("total_cost_cents DESC, users.email")
   end
 
   # Pricing constants (in cents per 1K tokens)

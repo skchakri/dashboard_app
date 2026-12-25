@@ -1,78 +1,45 @@
 class Admin::UsersController < ApplicationController
+  include Admin::TargetCompany
+
   layout "dashboard"
-  before_action :require_admin!
-  before_action :set_user, only: [ :destroy ]
   before_action :check_rate_limit, only: [ :create, :destroy ]
 
   def index
-    @users = User.all.order(:created_at)
     @new_user = User.new
+    load_users
   end
 
   def new
-    @user = User.new
+    redirect_to admin_users_path(add: true)
   end
 
   def create
-    @user = User.new(user_params)
+    @new_user = @target_company.users.build(user_params)
 
-    if @user.save
-      respond_to do |format|
-        format.html { redirect_to admin_users_path, notice: "User '#{@user.email}' created successfully!" }
-        format.turbo_stream {
-          flash.now[:notice] = "User '#{@user.email}' created successfully!"
-          render turbo_stream: [
-            turbo_stream.replace("user_form", partial: "form", locals: { user: User.new }),
-            turbo_stream.replace("users_list", partial: "users_list", locals: { users: User.all.order(:created_at) }),
-            turbo_stream.replace("flash_messages", partial: "shared/flash", locals: { notice: flash.now[:notice] })
-          ]
-        }
-      end
+    if @new_user.save
+      redirect_to admin_users_path, notice: "#{@new_user.email} can now sign in.", status: :see_other
     else
-      respond_to do |format|
-        format.html {
-          @users = User.all.order(:created_at)
-          flash.now[:alert] = @user.errors.full_messages.join(", ")
-          render :index, status: :unprocessable_entity
-        }
-        format.turbo_stream {
-          render turbo_stream: turbo_stream.replace("user_form", partial: "form", locals: { user: @user })
-        }
-      end
+      load_users
+      render :index, status: :unprocessable_entity
     end
   end
 
   def destroy
-    if @user == current_user
-      respond_to do |format|
-        format.html { redirect_to admin_users_path, alert: "You cannot delete your own account!" }
-        format.turbo_stream {
-          render turbo_stream: turbo_stream.replace("flash_messages",
-            partial: "shared/flash", locals: { alert: "You cannot delete your own account!" })
-        }
-      end
-      return
-    end
+    user = @target_company.users.find(params[:id])
 
-    email = @user.email
-    @user.destroy
-
-    respond_to do |format|
-      format.html { redirect_to admin_users_path, notice: "User '#{email}' deleted successfully!" }
-      format.turbo_stream {
-        render turbo_stream: [
-          turbo_stream.remove("user_#{@user.id}"),
-          turbo_stream.replace("flash_messages",
-            partial: "shared/flash", locals: { notice: "User '#{email}' deleted successfully!" })
-        ]
-      }
+    if user == current_user
+      redirect_to admin_users_path, alert: "You can't delete your own account.", status: :see_other
+    elsif user.destroy
+      redirect_to admin_users_path, notice: "#{user.email} was deleted.", status: :see_other
+    else
+      redirect_to admin_users_path, alert: "#{user.email} can't be deleted because their AI usage is part of the cost reports.", status: :see_other
     end
   end
 
   private
 
-  def set_user
-    @user = User.find(params[:id])
+  def load_users
+    @users = @target_company.users.includes(:market).with_attached_profile_picture.order(role: :desc, email: :asc)
   end
 
   def user_params
@@ -85,13 +52,7 @@ class Admin::UsersController < ApplicationController
     current_count = Rails.cache.read(rate_limit_key) || 0
 
     if current_count >= 10
-      respond_to do |format|
-        format.html { redirect_to admin_users_path, alert: "Rate limit exceeded. Please wait before performing more operations." }
-        format.turbo_stream {
-          render turbo_stream: turbo_stream.replace("flash_messages",
-            partial: "shared/flash", locals: { alert: "Rate limit exceeded. Please wait before performing more operations." })
-        }
-      end
+      redirect_to admin_users_path, alert: "That's a lot of changes in one minute. Wait a moment, then try again.", status: :see_other
       return
     end
 

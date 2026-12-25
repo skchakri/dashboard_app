@@ -1,0 +1,24 @@
+<%# locals: (imf:, image:) -%>
+<div class="panel flex flex-wrap items-start gap-4 p-4" data-row>
+  <% if image.persisted? %>
+    <span class="bg-sunken relative size-20 shrink-0 overflow-hidden rounded-lg"><%= render "shared/product_image", image: image, alt: "", icon_size: 24 %></span>
+  <% end %>
+  <div class="min-w-56 flex-1 space-y-4">
+    <% unless image.persisted? %>
+      <%= form_field imf, :image, "Upload a file" do |attributes| %>
+        <%= imf.file_field :image, **attributes, accept: "image/*" %>
+      <% end %>
+      <%= form_field imf, :image_url, "Or use a web address" do |attributes| %>
+        <%= imf.url_field :image_url, **attributes, placeholder: "https://" %>
+      <% end %>
+    <% end %>
+    <%= form_field imf, :alt_text, "What the image shows", hint: "Read aloud to people who can't see it." do |attributes| %>
+      <%= imf.text_field :alt_text, **attributes %>
+    <% end %>
+    <% if image.persisted? %>
+      <label class="check-row"><%= imf.check_box :_destroy, class: "check" %> Remove this image when I save</label>
+    <% else %>
+      <button type="button" class="btn btn-quiet -ml-3" data-action="nested-rows#remove">Don't add this image</button>
+    <% end %>
+  </div>
+</div>
