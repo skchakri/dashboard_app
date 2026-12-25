@@ -2,6 +2,12 @@ require "test_helper"
 
 Capybara.enable_aria_label = true # find icon buttons by the name screen readers announce
 
+# Chrome reports an element of a page that was just replaced as an unknown error, and Capybara 3.40
+# (the latest) doesn't look again after that one.
+Capybara::Selenium::Driver.prepend(Module.new do
+  def invalid_element_errors = super | [ Selenium::WebDriver::Error::UnknownError ]
+end)
+
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1280, 900 ] do |options|
     # Company addresses work offline, and nothing is fetched from other sites
