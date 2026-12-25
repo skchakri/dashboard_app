@@ -105,7 +105,6 @@ GEM
     drb (2.2.3)
     erb (4.0.4)
       cgi (>= 0.3.3)
-    error_highlight (0.7.0)
     erubi (1.13.1)
     event_stream_parser (1.0.0)
     faraday (2.13.4)
@@ -352,7 +351,6 @@ DEPENDENCIES
   brakeman
   capybara
   debug
-  error_highlight (>= 0.4.0)
   image_processing (~> 1.2)
   importmap-rails
   mysql2 (~> 0.5)
