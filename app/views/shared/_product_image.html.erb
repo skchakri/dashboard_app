@@ -1,0 +1,13 @@
+<%# Fills its (sized, relative) parent. Shows a placeholder when there is no image or it fails to load. %>
+<%# locals: (image:, alt: nil, icon_size: 24, lazy: true) -%>
+<% src = product_image_src(image) %>
+<div class="absolute inset-0" data-controller="image-fallback">
+  <% if src %>
+    <%= image_tag src, alt: alt || image.alt_text.to_s, loading: ("lazy" if lazy), decoding: "async", class: "size-full object-cover",
+          data: { image_fallback_target: "image", action: "error->image-fallback#show" } %>
+  <% end %>
+  <%= tag.div class: "text-muted flex size-full items-center justify-center", hidden: src.present?, data: { image_fallback_target: "placeholder" } do %>
+    <%= icon "image-off", size: icon_size %>
+    <span class="sr-only">No image</span>
+  <% end %>
+</div>

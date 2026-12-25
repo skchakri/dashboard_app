@@ -1,0 +1,13 @@
+<%# locals: (totals:) -%>
+<dl class="border-line bg-line grid grid-cols-1 gap-px overflow-hidden rounded-xl border sm:grid-cols-2">
+  <div class="bg-surface flex flex-col p-5">
+    <dt class="text-muted text-sm font-medium"><%= "Request".pluralize(totals[:requests]) %></dt>
+    <dd class="figure order-first mb-2"><%= number_with_delimiter(totals[:requests]) %></dd>
+    <dd class="text-muted text-sm"><%= number_with_delimiter(totals[:text_requests]) %> for text, <%= number_with_delimiter(totals[:image_requests]) %> for images</dd>
+  </div>
+  <div class="bg-surface flex flex-col p-5">
+    <dt class="text-muted text-sm font-medium">Tokens</dt>
+    <dd class="figure order-first mb-2"><%= number_to_human(totals[:input_tokens] + totals[:output_tokens], units: { thousand: "K", million: "M", billion: "B" }, format: "%n%u", precision: 3) %></dd>
+    <dd class="text-muted text-sm"><%= number_with_delimiter(totals[:input_tokens]) %> read, <%= number_with_delimiter(totals[:output_tokens]) %> written</dd>
+  </div>
+</dl>

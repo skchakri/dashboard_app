@@ -26,14 +26,11 @@ gem "bcrypt", "~> 3.1.7"
 
 # Rails authentication comes built-in with Rails 8
 
-# TailwindCSS for styling - will install separately
-# gem "tailwindcss-rails"
+# Tailwind CSS v4, compiled at build time (no Node, no CDN) [https://github.com/rails/tailwindcss-rails]
+gem "tailwindcss-rails", "~> 4.3"
 
 # Active Storage for file uploads
 gem "image_processing", "~> 1.2"
-
-# AI content generation
-gem "ruby_llm", "~> 1.6.0"
 
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ mswin mswin64 mingw x64_mingw jruby ]
@@ -58,9 +55,6 @@ end
 group :development do
   # Use console on exceptions pages [https://github.com/rails/web-console]
   gem "web-console"
-
-  # Highlight the fine-grained location where an error occurred [https://github.com/ruby/error_highlight]
-  gem "error_highlight", ">= 0.4.0", platforms: [ :ruby ]
 end
 
 group :test do

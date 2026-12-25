@@ -1,11 +1,7 @@
-# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+electronics:
+  name: Electronics
+  company: acme
 
-one:
-  name: MyString
-  description: MyText
-  company: one
-
-two:
-  name: MyString
-  description: MyText
-  company: two
+home:
+  name: Home
+  company: acme

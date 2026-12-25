@@ -1,0 +1,49 @@
+<%# locals: (lf:, listing:, product:) -%>
+<% market = listing.market %>
+<fieldset class="panel px-4 pt-1.5 pb-4">
+  <legend class="sr-only"><%= market.name %></legend>
+  <%= lf.hidden_field :market_id %>
+  <label class="check-row min-h-11">
+    <%= lf.check_box :available, class: "check" %>
+    <span class="font-semibold"><%= market.name %></span>
+    <span class="text-muted font-normal">prices in <%= market.currency %></span>
+  </label>
+
+  <div class="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <%= form_field lf, :price, "Price", hint: ("Leave empty to use the base price." if listing.price.blank?) do |attributes| %>
+      <%= lf.number_field :price, **attributes, value: (number_with_precision(listing.price, precision: 2) if listing.price), min: 0.01, step: 0.01, inputmode: "decimal" %>
+    <% end %>
+  </div>
+
+  <details class="group mt-3" <%= "open" if listing.special_price.present? %>>
+    <summary class="text-primary inline-flex min-h-9 items-center gap-1.5 rounded-sm text-sm font-semibold marker:content-none">
+      <%= icon "chevron-right", size: 16, class: "transition-transform duration-150 group-open:rotate-90" %> Offer
+    </summary>
+    <div class="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <%= form_field lf, :special_price, "Offer price" do |attributes| %>
+        <%= lf.number_field :special_price, **attributes, value: (number_with_precision(listing.special_price, precision: 2) if listing.special_price), min: 0.01, step: 0.01, inputmode: "decimal" %>
+      <% end %>
+      <%= form_field lf, :special_price_start, "First day" do |attributes| %>
+        <%= lf.date_field :special_price_start, **attributes %>
+      <% end %>
+      <%= form_field lf, :special_price_end, "Last day" do |attributes| %>
+        <%= lf.date_field :special_price_end, **attributes %>
+      <% end %>
+    </div>
+    <p class="field-hint">An offer only runs when the price and both days are filled in.</p>
+  </details>
+
+  <details class="group" <%= "open" if [ listing.name, listing.description ].any?(&:present?) && product.errors.any? %>>
+    <summary class="text-primary inline-flex min-h-9 items-center gap-1.5 rounded-sm text-sm font-semibold marker:content-none">
+      <%= icon "chevron-right", size: 16, class: "transition-transform duration-150 group-open:rotate-90" %> Name and description in this market
+    </summary>
+    <div class="mt-2 space-y-4">
+      <%= form_field lf, :name, "Name" do |attributes| %>
+        <%= lf.text_field :name, **attributes, placeholder: product.base_name %>
+      <% end %>
+      <%= form_field lf, :description, "Description" do |attributes| %>
+        <%= lf.text_area :description, **attributes, rows: 3 %>
+      <% end %>
+    </div>
+  </details>
+</fieldset>

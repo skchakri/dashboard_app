@@ -36,7 +36,7 @@ class ProductImportService
       sku: @product_data["sku"],
       status: @product_data["status"] || "active",
       stock_quantity: @product_data["stock_quantity"] || 0,
-      track_inventory: @product_data["track_inventory"] || true,
+      track_inventory: @product_data.fetch("track_inventory", true),
       featured: @product_data["featured"] || false,
       base_name: @product_data["base_name"],
       base_description: @product_data["base_description"],

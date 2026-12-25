@@ -1,2 +1,2 @@
-<h1>Admin::Products#new</h1>
-<p>Find me in app/views/admin/products/new.html.erb</p>
+<%= page_header "Add product", back: { label: "Products", path: admin_products_path } %>
+<%= render "form", product: @product %>

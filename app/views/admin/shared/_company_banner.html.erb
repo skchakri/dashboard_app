@@ -1,0 +1,10 @@
+<%# Only for admins who manage every company: says whose data this is and lets them switch. %>
+<%# locals: (path:) -%>
+<% if manages_all_companies? %>
+  <%= form_with url: path, method: :get, class: "panel mb-6 flex flex-wrap items-center gap-3 px-4 py-3", data: { controller: "autosubmit" } do |f| %>
+    <%= icon "building-2", class: "text-muted" %>
+    <%= f.label :company_id, "Working on", class: "text-sm font-semibold" %>
+    <%= f.collection_select :company_id, @companies, :id, :name, { selected: @target_company.id }, class: "input w-auto", data: { action: "autosubmit#submit" } %>
+    <noscript><button class="btn btn-secondary">Switch</button></noscript>
+  <% end %>
+<% end %>

@@ -1,0 +1,497 @@
+@import "tailwindcss" source("../../");
+
+/*
+ * Design tokens
+ *
+ * Views use the semantic names below (bg-surface, text-muted, border-line...), never raw
+ * palette colours, so the light and dark themes stay in step. Every text/background pair
+ * is at least 4.5:1 and every control border at least 3:1 in both themes.
+ *
+ * The shelf tag (.ticket) is the one loud element: ink for a regular price, yellow only
+ * when an offer is running.
+ */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-ink: var(--primary-ink);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-on-danger: var(--on-danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-ink: var(--danger-ink);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-ink: var(--warn-ink);
+  --color-ok-soft: var(--ok-soft);
+  --color-ok-ink: var(--ok-ink);
+  --color-tag: var(--tag);
+  --color-tag-ink: var(--tag-ink);
+  --color-chart: var(--chart);
+}
+
+:root {
+  color-scheme: light;
+  --canvas: #f2f5f4;
+  --surface: #ffffff;
+  --sunken: #e7edea;
+  --ink: #14211d;
+  --muted: #51605a;
+  --line: #d5dedb;
+  --line-strong: #7b8c85;
+  --primary: #0b6152;
+  --primary-hover: #084c40;
+  --on-primary: #ffffff;
+  --primary-soft: #dcefe9;
+  --primary-ink: #0a5245;
+  --danger: #b3261e;
+  --danger-hover: #8f1d16;
+  --on-danger: #ffffff;
+  --danger-soft: #fbe6e3;
+  --danger-ink: #8f1d16;
+  --warn-soft: #fdf0cc;
+  --warn-ink: #6f4a00;
+  --ok-soft: #dff2e3;
+  --ok-ink: #1c5e33;
+  --tag: #ffd02b;
+  --tag-ink: #1d1a05;
+  --chart: #00806a;
+  --overlay: rgb(12 24 20 / 0.55);
+  --shadow-overlay: 0 12px 32px -8px rgb(12 24 20 / 0.3);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #101715;
+  --surface: #18211e;
+  --sunken: #25302c;
+  --ink: #e6edea;
+  --muted: #a0afa9;
+  --line: #2f3c37;
+  --line-strong: #74867f;
+  --primary: #6fd0bb;
+  --primary-hover: #8cdcca;
+  --on-primary: #06241d;
+  --primary-soft: #17392f;
+  --primary-ink: #9be0d0;
+  --danger: #f2877d;
+  --danger-hover: #f7aaa2;
+  --on-danger: #2b0805;
+  --danger-soft: #3f1b18;
+  --danger-ink: #f7aaa2;
+  --warn-soft: #3b2f10;
+  --warn-ink: #f1cf7a;
+  --ok-soft: #17361f;
+  --ok-ink: #93d8a6;
+  --chart: #2fa48f;
+  --overlay: rgb(3 7 6 / 0.7);
+  --shadow-overlay: 0 12px 32px -8px rgb(0 0 0 / 0.7);
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  /* Focus lands here after "Skip to content"; the ring would frame the whole page. */
+  main:focus-visible {
+    outline: none;
+  }
+
+  button:not(:disabled),
+  summary,
+  select,
+  label:has(input[type="radio"], input[type="checkbox"], input[type="file"]) {
+    cursor: pointer;
+  }
+
+  ::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+
+  /* Rails wraps invalid fields in this div; it must not affect layout. */
+  .field_with_errors {
+    display: contents;
+  }
+
+  dialog::backdrop {
+    background: var(--overlay);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .skip-link {
+    @apply bg-primary text-on-primary fixed top-3 left-3 z-50 -translate-y-20 rounded-lg px-4 py-2.5 font-medium focus:translate-y-0;
+  }
+
+  /* Buttons ---------------------------------------------------------------- */
+  .btn {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-transparent px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors duration-150;
+
+    &:disabled,
+    &[aria-disabled="true"] {
+      @apply cursor-not-allowed opacity-50;
+    }
+
+    /* Set aria-busy while waiting: the label stays readable and a spinner appears. */
+    &[aria-busy="true"] {
+      @apply cursor-progress opacity-80;
+
+      &::before {
+        content: "";
+        @apply size-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent;
+      }
+
+      & > svg {
+        display: none;
+      }
+    }
+
+    @media (pointer: coarse) {
+      min-height: 2.75rem;
+    }
+  }
+
+  .btn-primary {
+    @apply bg-primary text-on-primary not-disabled:hover:bg-primary-hover;
+  }
+
+  .btn-secondary {
+    @apply border-line-strong bg-surface text-ink not-disabled:hover:bg-sunken;
+  }
+
+  .btn-quiet {
+    @apply text-primary not-disabled:hover:bg-primary-soft not-disabled:hover:text-primary-ink;
+  }
+
+  .btn-danger {
+    @apply bg-danger text-on-danger not-disabled:hover:bg-danger-hover;
+  }
+
+  .btn-danger-quiet {
+    @apply text-danger not-disabled:hover:bg-danger-soft not-disabled:hover:text-danger-ink;
+  }
+
+  .btn-icon {
+    @apply size-10 min-h-0 p-0;
+
+    @media (pointer: coarse) {
+      @apply size-11;
+    }
+  }
+
+  .link {
+    @apply text-primary hover:text-primary-hover rounded-sm font-semibold underline decoration-1 underline-offset-3;
+  }
+
+  /* Forms ------------------------------------------------------------------ */
+  .field-label {
+    @apply mb-1.5 block text-sm font-semibold;
+  }
+
+  .field-hint {
+    @apply text-muted mt-1.5 text-sm;
+  }
+
+  .field-error {
+    @apply text-danger mt-1.5 flex items-start gap-1.5 text-sm font-medium;
+  }
+
+  .input {
+    /* 16px on touch screens stops iOS zooming into the field. */
+    @apply border-line-strong bg-surface text-ink block min-h-10 w-full rounded-lg border px-3 py-2 text-sm;
+
+    &:focus-visible {
+      @apply border-primary outline-primary outline-2 outline-offset-0;
+    }
+
+    &[aria-invalid="true"] {
+      @apply border-danger;
+    }
+
+    @media (pointer: coarse) {
+      @apply min-h-11 text-base;
+    }
+  }
+
+  textarea.input {
+    @apply leading-relaxed;
+    field-sizing: content;
+  }
+
+  select.input {
+    @apply appearance-none bg-no-repeat pr-9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b8c85' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.65rem center;
+    background-size: 1rem;
+  }
+
+  .check {
+    @apply size-5 shrink-0 accent-(--primary);
+  }
+
+  .check-row {
+    @apply flex min-h-10 items-center gap-2.5 text-sm font-medium;
+
+    @media (pointer: coarse) {
+      min-height: 2.75rem;
+    }
+  }
+
+  /* A radio button drawn as a selectable tile. The input stays focusable. */
+  .choice {
+    @apply border-line-strong bg-surface relative flex cursor-pointer flex-col rounded-lg border px-3.5 py-2.5 text-sm transition-colors duration-150;
+
+    &:hover {
+      @apply bg-sunken;
+    }
+
+    &:has(input:checked) {
+      @apply border-primary bg-primary-soft text-primary-ink;
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+
+    &:has(input:focus-visible) {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    & > input {
+      @apply absolute inset-0 size-full cursor-pointer appearance-none rounded-lg outline-none;
+    }
+  }
+
+  .chip {
+    @apply border-line-strong bg-surface inline-flex min-h-8 items-center gap-1 rounded-full border px-3 text-sm font-medium transition-colors duration-150;
+
+    &:hover {
+      @apply bg-sunken;
+    }
+
+    &[aria-pressed="true"],
+    &[aria-current] {
+      @apply border-primary bg-primary-soft text-primary-ink;
+    }
+
+    @media (pointer: coarse) {
+      min-height: 2.75rem;
+    }
+  }
+
+  /* Surfaces --------------------------------------------------------------- */
+  .panel {
+    @apply border-line bg-surface rounded-xl border;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap;
+  }
+
+  .badge-neutral {
+    @apply bg-sunken text-ink;
+  }
+
+  .badge-ok {
+    @apply bg-ok-soft text-ok-ink;
+  }
+
+  .badge-warn {
+    @apply bg-warn-soft text-warn-ink;
+  }
+
+  .badge-primary {
+    @apply bg-primary-soft text-primary-ink;
+  }
+
+  .figure {
+    font-stretch: 80%;
+    @apply text-3xl leading-none font-bold;
+  }
+
+  /* Shelf tag -------------------------------------------------------------- */
+  .ticket {
+    --notch: 0.6em;
+    @apply bg-ink text-surface inline-flex items-center py-[0.3em] pr-[0.65em] pl-[1.5em] text-lg leading-none font-extrabold whitespace-nowrap;
+    font-stretch: 72%;
+    font-variant-numeric: lining-nums;
+    clip-path: polygon(var(--notch) 0, 100% 0, 100% 100%, var(--notch) 100%, 0 50%);
+    mask-image: radial-gradient(circle 0.17em at 0.92em 50%, transparent 96%, #000 100%);
+  }
+
+  .ticket-offer {
+    @apply bg-tag text-tag-ink;
+  }
+
+  /* Around a ticket: keeps its edge visible on photos of a similar colour. */
+  .on-photo {
+    filter: drop-shadow(0 0 1px rgb(255 255 255 / 0.7)) drop-shadow(0 1px 2px rgb(0 0 0 / 0.45));
+  }
+
+  @media (forced-colors: active) {
+    .ticket {
+      clip-path: none;
+      mask-image: none;
+      border: 1px solid;
+    }
+  }
+
+  /* Tables: real tables from 768px, labelled stacked rows below that. ------- */
+  .data-table {
+    @apply w-full text-left text-sm;
+
+    & th {
+      @apply text-muted border-line border-b px-4 py-3 font-semibold whitespace-nowrap;
+    }
+
+    & td {
+      @apply border-line border-b px-4 py-3 align-middle;
+    }
+
+    & tbody:last-child tr:last-child td {
+      @apply border-b-0;
+    }
+
+    & .num {
+      @apply text-right tabular-nums;
+    }
+
+    @media (width >= 48rem) {
+      & tbody tr:not(.detail-row):hover td {
+        background: color-mix(in oklab, var(--sunken) 45%, transparent);
+      }
+    }
+
+    @media (width < 48rem) {
+      & thead {
+        @apply sr-only;
+      }
+
+      &,
+      & tbody {
+        @apply block;
+      }
+
+      & tr {
+        @apply border-line block border-b px-4 py-3;
+      }
+
+      & tbody:last-child tr:last-child {
+        @apply border-b-0;
+      }
+
+      & td {
+        @apply flex min-h-8 items-center justify-between gap-4 border-0 p-0 py-1 text-right;
+
+        &::before {
+          content: attr(data-label);
+          @apply text-muted shrink-0 text-left font-medium;
+        }
+
+        &:not([data-label])::before {
+          content: none;
+        }
+
+        &.cell-lead {
+          @apply justify-start pb-2 text-left;
+        }
+
+        &.cell-actions {
+          @apply justify-start pt-2;
+        }
+      }
+    }
+  }
+
+  /* Overlays --------------------------------------------------------------- */
+  .drawer {
+    @apply bg-surface text-ink fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(18rem,85vw)] max-w-none;
+    transition:
+      transform 200ms ease-out,
+      overlay 200ms allow-discrete,
+      display 200ms allow-discrete;
+    transform: translateX(-100%);
+
+    &[open] {
+      transform: none;
+    }
+
+    @starting-style {
+      &[open] {
+        transform: translateX(-100%);
+      }
+    }
+  }
+
+  .modal {
+    @apply border-line bg-surface text-ink m-auto w-[min(26rem,calc(100vw-2rem))] rounded-xl border p-6;
+    box-shadow: var(--shadow-overlay);
+    transition: opacity 150ms ease-out;
+
+    @starting-style {
+      &[open] {
+        opacity: 0;
+      }
+    }
+  }
+
+  .toast {
+    @apply border-line bg-surface text-ink pointer-events-auto flex w-full items-start gap-3 rounded-lg border py-3 pr-2 pl-4 text-sm;
+    box-shadow: var(--shadow-overlay);
+    transition:
+      opacity 200ms ease-out,
+      transform 200ms ease-out;
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+
+    &[data-leaving] {
+      opacity: 0;
+    }
+  }
+
+  /* Refetches keep the old results in place, just dimmed. */
+  turbo-frame[busy] {
+    @apply opacity-60 transition-opacity duration-150;
+  }
+}
+
+/* Outside the layers, because Turbo adds its own unlayered rule. */
+.turbo-progress-bar {
+  background: var(--primary);
+}

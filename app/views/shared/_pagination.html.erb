@@ -1,0 +1,17 @@
+<%# Needs paginate from the controller. Keeps the current filters in the links. %>
+<% if @total_pages > 1 %>
+  <nav aria-label="Pages" class="mt-5 flex items-center justify-between gap-4">
+    <% query = request.query_parameters.except("page") %>
+    <% if @page > 1 %>
+      <%= link_to "#{request.path}?#{query.merge(page: @page - 1).to_query}", class: "btn btn-secondary", rel: "prev" do %><%= icon "chevron-left", size: 18 %> Previous<% end %>
+    <% else %>
+      <span class="btn btn-secondary" aria-disabled="true"><%= icon "chevron-left", size: 18 %> Previous</span>
+    <% end %>
+    <p class="text-muted text-sm">Page <%= @page %> of <%= @total_pages %></p>
+    <% if @page < @total_pages %>
+      <%= link_to "#{request.path}?#{query.merge(page: @page + 1).to_query}", class: "btn btn-secondary", rel: "next" do %>Next <%= icon "chevron-right", size: 18 %><% end %>
+    <% else %>
+      <span class="btn btn-secondary" aria-disabled="true">Next <%= icon "chevron-right", size: 18 %></span>
+    <% end %>
+  </nav>
+<% end %>

@@ -1,0 +1,7 @@
+<%# locals: (path:) -%>
+<%= form_with url: path, method: :get, class: "flex items-center gap-2", data: { controller: "autosubmit" } do |f| %>
+  <%= hidden_field_tag :company_id, @target_company.id, id: nil if manages_all_companies? %>
+  <%= f.label :date_range, "Period", class: "sr-only" %>
+  <%= f.select :date_range, options_for_select(Admin::CostReportsController::DATE_RANGES.invert, @date_range), {}, class: "input w-auto", data: { action: "autosubmit#submit" } %>
+  <noscript><button class="btn btn-secondary">Show</button></noscript>
+<% end %>

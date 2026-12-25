@@ -1,98 +1,41 @@
 class Admin::CostReportsController < ApplicationController
+  include Admin::TargetCompany
+
   layout "dashboard"
 
-  before_action :require_admin!
-  before_action :set_target_company
+  DATE_RANGES = {
+    "7_days" => "Last 7 days",
+    "30_days" => "Last 30 days",
+    "90_days" => "Last 90 days",
+    "current_month" => "This month",
+    "last_month" => "Last month"
+  }.freeze
+
+  before_action :set_date_range
 
   def index
-    redirect_to admin_cost_reports_path, alert: "Please select a company." unless @target_company
-    return unless @target_company
+    logs = AiUsageLog.for_company(@target_company).by_date_range(@start_date, @end_date)
 
-    @page = params[:page]&.to_i || 1
-    @date_range = params[:date_range] || "30_days"
+    @totals = usage_totals(logs)
+    @daily_requests = daily_requests(logs)
+    @model_usage = logs
+      .group(:ai_model, :model_type)
+      .select("ai_model, model_type, COUNT(*) as request_count, SUM(input_tokens + output_tokens) as total_tokens")
+      .order("request_count DESC")
 
-    # Calculate date range
-    @start_date, @end_date = calculate_date_range(@date_range)
-
-    # Get usage summary by user with pagination
-    @usage_data = AiUsageLog.usage_summary_by_user(@target_company, 50, @page)
-    @total_users = AiUsageLog.usage_summary_count(@target_company)
-    @total_pages = (@total_users / 20.0).ceil
-
-    # Calculate totals for the company
-    scoped_logs = AiUsageLog.for_company(@target_company).by_date_range(@start_date, @end_date)
-    @company_totals = {
-      total_cost: scoped_logs.sum(:cost_cents) / 100.0,
-      total_requests: scoped_logs.count,
-      text_requests: scoped_logs.text_generation.count,
-      image_requests: scoped_logs.image_generation.count,
-      total_input_tokens: scoped_logs.sum(:input_tokens),
-      total_output_tokens: scoped_logs.sum(:output_tokens)
-    }
-
-    # Get model usage breakdown
-    @model_usage = scoped_logs
-      .group(:ai_model)
-      .group(:model_type)
-      .select("ai_model, model_type, COUNT(*) as request_count, SUM(cost_cents) as total_cost_cents")
-      .order("total_cost_cents DESC")
-
-    # Get daily usage for the past 30 days (for chart)
-    @daily_usage = scoped_logs
-      .where("created_at >= ?", 30.days.ago)
-      .group("DATE(created_at)")
-      .select("DATE(created_at) as date, COUNT(*) as request_count, SUM(cost_cents) as cost_cents")
-      .order("date DESC")
-      .limit(30)
+    @user_usage = paginate(logs.usage_by_user, total: logs.distinct.count(:user_id))
   end
 
   def user_details
-    @user = User.find(params[:user_id])
-    redirect_to admin_cost_reports_path, alert: "User not found." unless @user
-    return unless @user
+    @user = @target_company.users.find_by(id: params[:user_id])
+    return redirect_to admin_cost_reports_path, alert: "That person isn't in #{@target_company.name}." unless @user
 
-    unless @user.company == @target_company
-      redirect_to admin_cost_reports_path, alert: "User not found in selected company."
-      return
-    end
-
-    @page = params[:page]&.to_i || 1
-    per_page = 50
-    offset = (@page - 1) * per_page
-
-    @date_range = params[:date_range] || "30_days"
-    @start_date, @end_date = calculate_date_range(@date_range)
-
-    # Get user's usage logs with pagination
-    @usage_logs = AiUsageLog.for_user(@user)
-      .by_date_range(@start_date, @end_date)
-      .recent
-      .limit(per_page)
-      .offset(offset)
-      .includes(:company)
-
-    @total_logs = AiUsageLog.for_user(@user).by_date_range(@start_date, @end_date).count
-    @total_pages = (@total_logs / per_page.to_f).ceil
-
-    # Calculate user totals
-    user_logs = AiUsageLog.for_user(@user).by_date_range(@start_date, @end_date)
-    @user_totals = {
-      total_cost: user_logs.sum(:cost_cents) / 100.0,
-      total_requests: user_logs.count,
-      text_requests: user_logs.text_generation.count,
-      image_requests: user_logs.image_generation.count,
-      total_input_tokens: user_logs.sum(:input_tokens),
-      total_output_tokens: user_logs.sum(:output_tokens)
-    }
+    logs = AiUsageLog.for_company(@target_company).for_user(@user).by_date_range(@start_date, @end_date)
+    @totals = usage_totals(logs)
+    @usage_logs = paginate(logs.recent, per_page: 50)
   end
 
   def export
-    redirect_to admin_cost_reports_path, alert: "Please select a company." unless @target_company
-    return unless @target_company
-
-    @date_range = params[:date_range] || "30_days"
-    @start_date, @end_date = calculate_date_range(@date_range)
-
     # Get all usage data for export
     @usage_data = AiUsageLog.for_company(@target_company)
       .by_date_range(@start_date, @end_date)
@@ -109,31 +52,39 @@ class Admin::CostReportsController < ApplicationController
 
   private
 
-  def set_target_company
-    if current_company&.subdomain == "default"
-      # Default admin can select company
-      @target_company = params[:company_id].present? ? Company.find(params[:company_id]) : nil
-      @companies = Company.where.not(subdomain: "default")
-    else
-      # Company-specific admin
-      @target_company = current_company
-    end
+  def set_date_range
+    @date_range = DATE_RANGES.key?(params[:date_range]) ? params[:date_range] : "30_days"
+    @start_date, @end_date = calculate_date_range(@date_range)
+  end
+
+  def usage_totals(logs)
+    {
+      requests: logs.count,
+      text_requests: logs.text_generation.count,
+      image_requests: logs.image_generation.count,
+      input_tokens: logs.sum(:input_tokens),
+      output_tokens: logs.sum(:output_tokens)
+    }
+  end
+
+  # Requests per day, with days that had none filled in as zero
+  def daily_requests(logs)
+    requests = logs.group("DATE(created_at)").count.transform_keys(&:to_date)
+    (@start_date.to_date..@end_date.to_date).index_with { |date| requests.fetch(date, 0) }
   end
 
   def calculate_date_range(range)
     case range
     when "7_days"
-      [ 7.days.ago, Time.current ]
-    when "30_days"
-      [ 30.days.ago, Time.current ]
+      [ 6.days.ago.beginning_of_day, Time.current ]
     when "90_days"
-      [ 90.days.ago, Time.current ]
+      [ 89.days.ago.beginning_of_day, Time.current ]
     when "current_month"
       [ Time.current.beginning_of_month, Time.current ]
     when "last_month"
       [ 1.month.ago.beginning_of_month, 1.month.ago.end_of_month ]
     else
-      [ 30.days.ago, Time.current ]
+      [ 29.days.ago.beginning_of_day, Time.current ]
     end
   end
 end

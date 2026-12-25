@@ -1,13 +1,27 @@
-# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
-
-one:
-  email: MyString
-  password_digest: MyString
+<% digest = BCrypt::Password.create("password123", cost: BCrypt::Engine::MIN_COST) %>
+acme_admin:
+  email: admin@acme.com
+  password_digest: <%= digest %>
   role: 1
-  profile_picture: MyString
+  company: acme
+  market: us
 
-two:
-  email: MyString
-  password_digest: MyString
+acme_user:
+  email: user@acme.com
+  password_digest: <%= digest %>
+  role: 0
+  company: acme
+  market: us
+
+tech_admin:
+  email: admin@techsolutions.com
+  password_digest: <%= digest %>
   role: 1
-  profile_picture: MyString
+  company: tech
+  market: tech_us
+
+head_office_admin:
+  email: admin@default.com
+  password_digest: <%= digest %>
+  role: 1
+  company: default

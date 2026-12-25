@@ -1,23 +1,22 @@
-# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+laptop_us:
+  product: laptop
+  market: us
+  name: Professional Laptop US Edition
+  description: Built for long working days in the US.
+  price: 1250
+  available: true
+  special_price: 999
+  special_price_start: <%= 3.days.ago.to_date %>
+  special_price_end: <%= 3.days.from_now.to_date %>
 
-one:
-  product: one
-  market: one
-  name: MyString
-  description: MyText
-  price: 9.99
+laptop_uk:
+  product: laptop
+  market: uk
+  price: 1100
   available: false
-  special_price: 9.99
-  special_price_start: 2025-08-26
-  special_price_end: 2025-08-26
 
-two:
-  product: two
-  market: two
-  name: MyString
-  description: MyText
-  price: 9.99
-  available: false
-  special_price: 9.99
-  special_price_start: 2025-08-26
-  special_price_end: 2025-08-26
+router_us:
+  product: tech_router
+  market: tech_us
+  price: 150
+  available: true

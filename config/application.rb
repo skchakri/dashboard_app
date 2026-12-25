@@ -24,12 +24,10 @@ module DashboardApp
     # config.time_zone = "Central Time (US & Canada)"
     # config.eager_load_paths << Rails.root.join("extras")
 
+    # Whether posts are written with the Claude plan signed in on this computer. See ClaudeCode.
+    config.x.claude_plan = false
+
     # Auto-load services directory
     config.autoload_paths << Rails.root.join("app", "services")
-
-    # Configure subdomain detection for localhost development
-    # This tells Rails to treat "localhost" as having 0 domain levels
-    # so "acme.localhost" will be parsed as subdomain: "acme", domain: "localhost"
-    config.action_dispatch.tld_length = 0
   end
 end

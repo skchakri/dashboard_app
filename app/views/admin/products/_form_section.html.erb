@@ -1,0 +1,8 @@
+<%# locals: (title:, text:) -%>
+<section class="grid grid-cols-1 gap-x-10 gap-y-5 py-8 first:pt-0 lg:grid-cols-[14rem_minmax(0,44rem)]">
+  <div>
+    <h2 class="text-lg font-bold"><%= title %></h2>
+    <p class="text-muted mt-1 text-sm"><%= text %></p>
+  </div>
+  <div><%= yield %></div>
+</section>

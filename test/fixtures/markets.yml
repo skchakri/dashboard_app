@@ -1,15 +1,20 @@
-# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+us:
+  name: United States
+  code: us
+  currency: USD
+  active: true
+  company: acme
 
-one:
-  name: MyString
-  code: MyString
-  currency: MyString
-  active: false
-  company: one
+uk:
+  name: United Kingdom
+  code: uk
+  currency: GBP
+  active: true
+  company: acme
 
-two:
-  name: MyString
-  code: MyString
-  currency: MyString
-  active: false
-  company: two
+tech_us:
+  name: United States
+  code: us
+  currency: USD
+  active: true
+  company: tech

@@ -1,23 +1,42 @@
-# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+laptop:
+  sku: LAPTOP-001
+  status: 0
+  stock_quantity: 50
+  track_inventory: true
+  featured: true
+  base_name: Professional Laptop
+  base_description: Built for long working days.
+  base_price: 1300
+  company: acme
 
-one:
-  sku: MyString
-  status: 1
-  stock_quantity: 1
-  track_inventory: false
+# Has every problem at once: low stock, no image, no market
+kettle:
+  sku: KETTLE_100%
+  status: 0
+  stock_quantity: 3
+  track_inventory: true
   featured: false
-  base_name: MyString
-  base_description: MyText
-  base_price: 9.99
-  company: one
+  base_name: Copper Kettle
+  base_description: Boils a litre in three minutes.
+  base_price: 80
+  company: acme
 
-two:
-  sku: MyString
-  status: 1
-  stock_quantity: 1
-  track_inventory: false
+retired_radio:
+  sku: RADIO-9
+  status: 2
+  stock_quantity: 0
+  track_inventory: true
   featured: false
-  base_name: MyString
-  base_description: MyText
-  base_price: 9.99
-  company: two
+  base_name: Retired Radio
+  base_price: 40
+  company: acme
+
+tech_router:
+  sku: ROUTER-1
+  status: 0
+  stock_quantity: 5
+  track_inventory: true
+  featured: false
+  base_name: Office Router
+  base_price: 150
+  company: tech

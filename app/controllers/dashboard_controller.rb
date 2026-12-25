@@ -2,57 +2,36 @@ class DashboardController < ApplicationController
   layout "dashboard"
   before_action :require_admin!, only: [ :admin ]
 
+  AI_PERIOD = 30.days
+
   def index
-    redirect_to admin_dashboard_path if current_user_admin?
+    return redirect_to admin_dashboard_path if current_user_admin?
 
     @user_market = current_user.market || current_company.markets.active.first
-    @products = if @user_market
-      current_company.products.joins(:product_markets)
-                     .where(product_markets: { market: @user_market, available: true })
-                     .where(status: :active)
-                     .includes(:product_markets, :categories, :product_images)
-                     .distinct
-    else
-      current_company.products.where(status: :active)
-                     .includes(:categories, :product_images)
-    end
+    available = @user_market ? current_company.products.sold_in(@user_market) : current_company.products.active
 
-    # Example: Synchronously generate content for first product
-    if @products.any?
-      # Define default platform config if not provided
-      platform_config = params[:platform_config] || {
-        platform: "instagram",
-        max_chars: 2200,
-        image_size: "1080x1080",
-        image_ratio: "1:1"
-      }
+    @available_count = available.count
+    @offer_count = @user_market ? available.on_offer_in(@user_market).count : 0
+    @categories = current_company.categories.joins(:products).merge(available).distinct.order(:name)
 
-      @content = ContentGenerationService.new(
-        product: @products.first,
-        market: @user_market,
-        audience_type: params[:audience_type] || "millennials",
-        message_tone: params[:message_tone] || "friendly",
-        custom_message: params[:custom_message],
-        user: current_user
-      ).generate_content_for_platform(platform_config)
-
-      # Start image generation in background
-      @image_status = "pending"
-      @image_url = nil
-      ImageGenerationJob.perform_later(@products.first.id, @user_market.id, current_user.id)
-    end
-  end
-
-  def image_status
-    image = ProductImage.find_by(product_id: params[:product_id], market_id: params[:market_id])
-    if image&.ready?
-      render json: { status: "ready", url: image.url }
-    else
-      render json: { status: "pending" }
-    end
+    products = available.search(params[:q])
+    products = products.in_category(params[:category]) if params[:category].present?
+    products = products.on_offer_in(@user_market) if params[:offer].present? && @user_market
+    @products = paginate(products.with_display_data.order(featured: :desc, base_name: :asc), per_page: 24, total: products.count)
   end
 
   def admin
-    # Admin dashboard with different layout
+    products = current_company.products
+    @product_count = products.count
+    @active_count = products.active.count
+    @people_count = current_company.users.count
+    @admin_count = current_company.users.admin.count
+    @issues = Product::ISSUES.index_with { |issue| products.with_issue(issue).count }
+    @low_stock_products = products.low_stock.with_display_data.order(:stock_quantity, :base_name).limit(5)
+
+    usage = AiUsageLog.for_company(current_company)
+    @ai_requests = usage.where(created_at: AI_PERIOD.ago..).count
+    @previous_ai_requests = usage.where(created_at: (AI_PERIOD * 2).ago...AI_PERIOD.ago).count
+    @recent_usage = usage.recent.includes(:user).limit(6)
   end
 end

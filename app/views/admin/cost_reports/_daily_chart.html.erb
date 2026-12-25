@@ -1,0 +1,62 @@
+<%# One bar per day. The hover target is the full column; the table below has the same numbers. %>
+<%# locals: (requests:) -%>
+<%
+  top = axis_max(requests.values.max)
+  peak_date, peak = requests.max_by { |_, count| count }
+  dates = requests.keys
+  short = ->(date) { date.strftime("%b %-d") }
+%>
+<figure data-controller="bar-chart" class="relative">
+  <figcaption class="font-bold">Requests per day</figcaption>
+
+  <div class="mt-5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
+    <div class="text-muted flex h-48 flex-col justify-between text-right text-xs leading-none tabular-nums" aria-hidden="true">
+      <span class="-translate-y-1/2"><%= number_with_delimiter(top) %></span>
+      <span class="translate-y-0"><%= number_with_delimiter(top / 2) if top.even? %></span>
+      <span class="translate-y-1/2">0</span>
+    </div>
+
+    <div class="relative h-48 rounded-sm" tabindex="0" role="img"
+         aria-label="Bar chart of AI requests per day from <%= long_date(dates.first) %> to <%= long_date(dates.last) %>. The busiest day was <%= long_date(peak_date) %> with <%= pluralize(peak, "request") %>."
+         data-action="pointermove->bar-chart#point pointerleave->bar-chart#hide focus->bar-chart#focus blur->bar-chart#hide keydown->bar-chart#navigate">
+      <div class="pointer-events-none absolute inset-0 flex flex-col justify-between" aria-hidden="true">
+        <% 3.times do %><span class="border-line h-0 border-t"></span><% end %>
+      </div>
+      <div class="absolute inset-0 flex">
+        <% requests.each do |date, count| %>
+          <div class="group flex h-full min-w-0 flex-1 items-end justify-center px-px" data-bar-chart-target="column" data-value="<%= pluralize(count, "request") %>" data-label="<%= date.strftime("%A, %B %-d") %>">
+            <% if count.positive? %>
+              <span class="bg-chart group-data-active:bg-ink w-full max-w-6 rounded-t-sm transition-colors duration-150" style="height: max(2px, <%= (count * 100.0 / top).round(2) %>%)"></span>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+      <div class="border-line bg-surface pointer-events-none absolute -top-3 z-10 -translate-y-full rounded-lg border px-3 py-2 text-sm whitespace-nowrap" style="box-shadow: var(--shadow-overlay)" data-bar-chart-target="tooltip" hidden>
+        <strong class="block" data-bar-chart-target="value"></strong>
+        <span class="text-muted" data-bar-chart-target="label"></span>
+      </div>
+    </div>
+
+    <div class="text-muted col-start-2 mt-2 flex justify-between text-xs" aria-hidden="true">
+      <span><%= short.(dates.first) %></span>
+      <% if dates.size > 4 %><span><%= short.(dates[dates.size / 2]) %></span><% end %>
+      <% if dates.size > 1 %><span><%= short.(dates.last) %></span><% end %>
+    </div>
+  </div>
+
+  <details class="group mt-4">
+    <summary class="text-primary inline-flex min-h-9 items-center gap-1.5 rounded-sm text-sm font-semibold marker:content-none">
+      <%= icon "chevron-right", size: 16, class: "transition-transform duration-150 group-open:rotate-90" %> Show as a table
+    </summary>
+    <div class="mt-2 max-h-72 overflow-y-auto" tabindex="0" role="region" aria-label="Requests per day">
+      <table class="w-full max-w-sm text-sm">
+        <thead><tr class="text-muted text-left"><th scope="col" class="py-1.5 font-semibold">Day</th><th scope="col" class="py-1.5 text-right font-semibold">Requests</th></tr></thead>
+        <tbody>
+          <% requests.to_a.reverse_each do |date, count| %>
+            <tr class="border-line border-t"><td class="py-1.5"><%= long_date(date) %></td><td class="py-1.5 text-right tabular-nums"><%= number_with_delimiter(count) %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </details>
+</figure>

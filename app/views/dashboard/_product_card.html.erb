@@ -1,0 +1,23 @@
+<%# locals: (product:, market:) -%>
+<% name = product.display_name(market) %>
+<li class="panel hover:border-line-strong relative flex flex-col overflow-hidden transition-colors duration-150">
+  <div class="bg-sunken relative aspect-4/3">
+    <%= render "shared/product_image", image: product.product_images.first, alt: "", icon_size: 36 %>
+    <div class="on-photo absolute bottom-3 left-3"><%= price_ticket(product, market, css: "text-2xl") %></div>
+  </div>
+
+  <div class="flex flex-1 flex-col p-4">
+    <h2 class="leading-snug font-semibold wrap-break-word"><%= name %></h2>
+    <% if product.on_offer_in?(market) %>
+      <p class="mt-1 text-sm">Usually <s class="text-muted"><%= money(product.regular_price(market), market.currency) %></s>, offer ends <%= long_date(product.listing_in(market).special_price_end) %></p>
+    <% end %>
+    <p class="text-muted mt-1 line-clamp-2 text-sm"><%= product.display_description(market) %></p>
+
+    <div class="mt-auto flex items-center justify-between gap-3 pt-4">
+      <p class="text-muted min-w-0 truncate text-sm"><%= product.categories.map(&:name).join(", ") %></p>
+      <%# The link covers the whole card %>
+      <%= link_to promote_product_path(product), class: "btn btn-primary after:absolute after:inset-0" do %>
+        Create post<span class="sr-only"> for <%= name %></span><% end %>
+    </div>
+  </div>
+</li>

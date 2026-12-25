@@ -8,7 +8,6 @@ class SocialContentGenerationService
     @social_platform = social_platform
     @user = user
 
-    # Initialize specialized services
     @content_service = ContentGenerationService.new(
       product: @product,
       market: @market,
@@ -18,30 +17,18 @@ class SocialContentGenerationService
       user: @user
     )
 
-    @image_service = ImageGenerationService.new(
-      product: @product,
-      market: @market,
-      audience_type: @audience_type,
-      message_tone: @message_tone,
-      user: @user
-    )
+    @image_service = ImageGenerationService.new(product: @product)
   end
 
-  def generate_content
+  # Pass images: false when only new text is needed.
+  def generate_content(images: true)
     platform_configs = get_platform_configs
-    generated_contents = []
+    posts = @content_service.generate_posts(platform_configs)
+    return posts unless images
 
-    platform_configs.each do |platform_config|
-      # Generate content using ContentGenerationService
-      content = @content_service.generate_content_for_platform(platform_config)
-
-      # Generate images using ImageGenerationService
-      content[:images] = @image_service.generate_images_for_platform(platform_config)
-
-      generated_contents << content
+    posts.zip(platform_configs).map do |post, config|
+      post.merge(images: @image_service.generate_images_for_platform(config))
     end
-
-    generated_contents
   end
 
   private

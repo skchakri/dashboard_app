@@ -1,0 +1,100 @@
+<%# locals: (product:) -%>
+<%= form_with model: [ :admin, product ], class: "product-form" do |f| %>
+  <% if product.errors.any? %>
+    <div class="bg-danger-soft text-danger-ink mb-8 flex items-start gap-3 rounded-xl px-5 py-4" role="alert" tabindex="-1" autofocus>
+      <%= icon "circle-x", class: "mt-0.5" %>
+      <div>
+        <p class="font-semibold">The product wasn't saved. Fix <%= product.errors.count == 1 ? "this" : "these" %> and try again:</p>
+        <ul class="mt-1 list-disc pl-5 text-sm">
+          <% product.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
+        </ul>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="divide-line divide-y">
+    <%= render layout: "admin/products/form_section", locals: { title: "Details", text: "Used everywhere unless a market has its own name or description." } do %>
+      <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <%= form_field f, :base_name, "Name", css: "sm:col-span-2" do |attributes| %>
+          <%= f.text_field :base_name, **attributes, required: true %>
+        <% end %>
+        <%= form_field f, :sku, "SKU" do |attributes| %>
+          <%= f.text_field :sku, **attributes, required: true, autocapitalize: "characters", spellcheck: false %>
+        <% end %>
+        <%= form_field f, :status, "Status", hint: "Only active products can be promoted." do |attributes| %>
+          <%= f.select :status, Product.statuses.keys.map { |status| [ status.capitalize, status ] }, {}, **attributes %>
+        <% end %>
+        <%= form_field f, :base_description, "Description", hint: "AI posts are written from this, so include the details that sell it.", css: "sm:col-span-2" do |attributes| %>
+          <%= f.text_area :base_description, **attributes, rows: 4 %>
+        <% end %>
+        <label class="check-row sm:col-span-2"><%= f.check_box :featured, class: "check" %> Feature this product at the top of the list</label>
+      </div>
+    <% end %>
+
+    <%= render layout: "admin/products/form_section", locals: { title: "Price and stock", text: "The base price applies in every market that doesn't set its own." } do %>
+      <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <%= form_field f, :base_price, "Base price ($)" do |attributes| %>
+          <%= f.number_field :base_price, **attributes, value: (number_with_precision(product.base_price, precision: 2) if product.base_price), min: 0.01, step: 0.01, inputmode: "decimal", required: true %>
+        <% end %>
+        <%= form_field f, :stock_quantity, "In stock" do |attributes| %>
+          <%= f.number_field :stock_quantity, **attributes, min: 0, step: 1, inputmode: "numeric", required: true %>
+        <% end %>
+        <label class="check-row sm:col-span-2"><%= f.check_box :track_inventory, class: "check" %> Track stock and warn when <%= Product::LOW_STOCK_THRESHOLD %> or fewer are left</label>
+      </div>
+    <% end %>
+
+    <%= render layout: "admin/products/form_section", locals: { title: "Markets", text: "Choose where it's sold. People only see products available in their own market." } do %>
+      <% if @listings.any? %>
+        <div class="space-y-4">
+          <% @listings.each do |listing| %>
+            <%= f.fields_for :product_markets, listing, child_index: listing.market_id do |lf| %>
+              <%= render "admin/products/listing_fields", lf: lf, listing: listing, product: product %>
+            <% end %>
+          <% end %>
+        </div>
+      <% else %>
+        <p class="text-muted text-sm">No markets yet. They're created when you import products that list them.</p>
+      <% end %>
+    <% end %>
+
+    <%= render layout: "admin/products/form_section", locals: { title: "Images", text: "The first image is the one shown in lists and on posts." } do %>
+      <div data-controller="nested-rows">
+        <div class="space-y-4" data-nested-rows-target="list">
+          <% product.product_images.each do |image| %>
+            <%= f.fields_for :product_images, image, child_index: image.id || "new_#{image.object_id}" do |imf| %>
+              <%= render "admin/products/image_fields", imf: imf, image: image %>
+            <% end %>
+          <% end %>
+        </div>
+        <template data-nested-rows-target="template">
+          <%= f.fields_for :product_images, ProductImage.new, child_index: "NEW_ROW" do |imf| %>
+            <%= render "admin/products/image_fields", imf: imf, image: ProductImage.new %>
+          <% end %>
+        </template>
+        <button type="button" class="btn btn-secondary not-first:mt-4" data-action="nested-rows#add"><%= icon "plus", size: 18 %> Add image</button>
+      </div>
+    <% end %>
+
+    <%= render layout: "admin/products/form_section", locals: { title: "Categories and keywords", text: "Categories are filters in the product list. Keywords help the AI writer." } do %>
+      <% categories = @target_company.categories.order(:name) %>
+      <% if categories.any? %>
+        <fieldset>
+          <legend class="field-label">Categories</legend>
+          <div class="grid grid-cols-1 gap-x-5 sm:grid-cols-2">
+            <%= f.collection_check_boxes :category_ids, categories, :id, :name do |option| %>
+              <%= option.label(class: "check-row") { safe_join([ option.check_box(class: "check"), option.text ]) } %>
+            <% end %>
+          </div>
+        </fieldset>
+      <% end %>
+      <%= form_field f, :keyword_list, "Keywords", hint: "Separate them with commas, like: laptop, business, portable.", css: "not-first:mt-5" do |attributes| %>
+        <%= f.text_field :keyword_list, **attributes %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <div class="border-line bg-canvas sticky bottom-0 z-20 -mx-4 flex gap-2 border-t px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
+    <%= f.button product.new_record? ? "Add product" : "Save changes", type: :submit, class: "btn btn-primary", data: { turbo_submits_with: product.new_record? ? "Adding product" : "Saving changes" } %>
+    <%= link_to "Cancel", product.new_record? ? admin_products_path : admin_product_path(product), class: "btn btn-quiet" %>
+  </div>
+<% end %>

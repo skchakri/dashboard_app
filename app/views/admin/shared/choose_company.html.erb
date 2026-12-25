@@ -1,0 +1,19 @@
+<%= page_header "Choose a company", intro: "You manage every company, so pick the one you want to work on." %>
+
+<% if @companies.any? %>
+  <ul class="panel divide-line max-w-xl divide-y">
+    <% @companies.each do |company| %>
+      <li>
+        <%= link_to "#{request.path}?#{{ company_id: company.id }.to_query}", class: "hover:bg-sunken flex min-h-14 items-center gap-3 px-4 py-3 font-semibold first:rounded-t-xl last:rounded-b-xl" do %>
+          <%= icon "building-2", class: "text-muted" %>
+          <span class="min-w-0 flex-1 truncate"><%= company.name %></span>
+          <%= icon "chevron-right", size: 18, class: "text-muted" %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <div class="panel">
+    <%= render "shared/empty_state", icon_name: "building-2", title: "No companies yet", text: "Companies appear here once they've been created." %>
+  </div>
+<% end %>

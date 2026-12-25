@@ -1,42 +1,37 @@
 # Rails 8 Dashboard Application
 
-A modern dashboard application built with Rails 8, featuring authentication, role-based access control, and responsive Flowbite components.
+A modern dashboard application built with Rails 8, featuring authentication, role-based access control, and a responsive interface in light and dark.
 
 ## Features
 
 - 🔐 **Rails Authentication** - Built-in authentication system
 - 👥 **Role-Based Access** - Admin and User roles with different dashboards
-- 📱 **Responsive Design** - Mobile-first design with Flowbite components
-- 🎨 **Role-Based Themes** - Different themes for admin and user interfaces
+- 📱 **Responsive Design** - Mobile-first design, from small phones to wide screens
+- 🎨 **Light and Dark Themes** - Follows the device until someone chooses one
 - 🖼️ **Profile Pictures** - Avatar upload and display functionality
 - ⚡ **Hotwire Integration** - Turbo Streams for dynamic interactions
-- 🔧 **Modern Stack** - Rails 8, TailwindCSS, Flowbite, SQLite/MySQL
+- 🔧 **Modern Stack** - Rails 8, Tailwind CSS, Hotwire, SQLite/MySQL
 
-## Screenshots
+## Pages
 
-### Login Page
-- Clean, professional login form with demo account information
-- Responsive design works on all devices
+### For users
+- **Products**: search and filter the products on sale in their market
+- **Create a post**: choose a network, an audience and a tone, then copy the text and download an image
 
-### User Dashboard
-- 2-column layout with widgets and statistics
-- Recent activity timeline
-- Progress tracking and notifications
-- Quick action buttons
-
-### Admin Dashboard
-- System overview with server statistics
-- User management interface
-- System activity monitoring
-- Resource usage charts
+### For admins
+- **Overview**: products, people, AI requests, and what needs attention
+- **Products**: add, edit and import products, with prices and texts per market
+- **People**: add and remove the company's accounts
+- **AI usage**: requests and tokens per day, model and person, with a CSV export
+- **AI models**: which Claude model writes the posts, and whether Claude is ready
 
 ## Getting Started
 
 ### Prerequisites
 - Ruby 3.1+
 - Rails 8+
-- Node.js (for asset compilation)
 - SQLite3 (development) or MySQL (production)
+- [Claude Code](https://code.claude.com/docs/en/setup), signed in with a Claude plan, to have posts written by Claude
 
 ### Installation
 
@@ -62,21 +57,19 @@ A modern dashboard application built with Rails 8, featuring authentication, rol
    ```
 
 5. **Visit the application**
-   Open http://localhost:3000 in your browser
+   Open http://localhost:3000 in your browser and choose a company, or go straight to one, such as http://acme.localhost:3000
 
 ## Demo Accounts
 
 The application comes with pre-seeded demo accounts:
 
-**Admin Account:**
-- Email: admin@dashboard.com
-- Password: password123
-- Access: Full admin dashboard with system management
+Each company has an admin and a user, both with the password `password123`. For ACME Corp at
+http://acme.localhost:3000 they are:
 
-**Regular User Account:**
-- Email: user@dashboard.com
-- Password: password123
-- Access: User dashboard with personal widgets
+- **Admin**: admin@acme.com
+- **User**: user@acme.com
+
+Tech Solutions (techsolutions.localhost) and Global Systems (globalsystems.localhost) follow the same pattern.
 
 ## Architecture
 
@@ -95,21 +88,28 @@ The application comes with pre-seeded demo accounts:
 - **Active Storage**: For profile picture uploads
 
 ### Frontend Stack
-- **TailwindCSS**: Utility-first CSS framework via CDN
-- **Flowbite**: Professional UI components
-- **Hotwire Turbo**: For dynamic updates without page refreshes
+- **Tailwind CSS v4**: built by `tailwindcss-rails`, without Node. `rails server` rebuilds it in development
+- **Hotwire**: Turbo for page updates, Stimulus for behavior, loaded through importmap
 - **Responsive Design**: Mobile-first approach
 
 ## Configuration
+
+### Posts written by Claude
+In development, posts are written by Claude through the Claude Code program on your computer, and count
+toward the usage limits of your own Claude plan. There is no API key to set up: install Claude Code, run
+`claude auth login`, and check the **AI models** page.
+
+Anthropic allows this for your own use only, not for an app that other people use. That's why it is off in
+production (`config.x.claude_plan`), where posts get a standard text. Writing with Claude there needs an API
+key, which this app doesn't support yet.
 
 ### Database
 - **Development/Test**: SQLite3
 - **Production**: MySQL (configured in database.yml)
 
 ### Themes
-Role-based CSS theming with CSS custom properties:
-- Admin theme: Professional dark blue palette
-- User theme: Friendly blue palette
+Colors are CSS custom properties in `app/assets/tailwind/application.css`, with a light and a dark
+value each. Change them there to rebrand the app.
 
 ### File Uploads
 Profile pictures handled via Active Storage with image processing.
@@ -152,7 +152,7 @@ app/
 │   │   └── admin.html.erb         # Admin dashboard
 │   └── shared/
 │       ├── _navigation.html.erb    # Navigation component
-│       └── _flash.html.erb        # Flash messages
+│       └── _toasts.html.erb       # Short confirmations and errors
 ```
 
 ### Key Components
@@ -166,12 +166,12 @@ app/
 #### Role-Based Routing
 - Admins automatically redirect to `/admin_dashboard`
 - Regular users go to `/dashboard`
-- Different navigation and themes based on role
+- Different navigation based on role
 
 #### Responsive Navigation
 - Desktop: Fixed sidebar with role-appropriate menu items
-- Mobile: Collapsible hamburger menu with Flowbite components
-- Profile dropdown with user info and logout option
+- Mobile: Top bar with a menu button that opens the same items
+- Theme switch, account and sign out at the bottom of the menu
 
 ## Contributing
 
@@ -194,4 +194,4 @@ For issues or questions:
 
 ---
 
-Built with ❤️ using Rails 8, TailwindCSS, and Flowbite
+Built with ❤️ using Rails 8, Tailwind CSS, and Hotwire
