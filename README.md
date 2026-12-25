@@ -28,7 +28,7 @@ A modern dashboard application built with Rails 8, featuring authentication, rol
 ## Getting Started
 
 ### Prerequisites
-- Ruby 3.1+
+- Ruby 3.2+
 - Rails 8+
 - SQLite3 (development) or MySQL (production)
 - [Claude Code](https://code.claude.com/docs/en/setup), signed in with a Claude plan, to have posts written by Claude
