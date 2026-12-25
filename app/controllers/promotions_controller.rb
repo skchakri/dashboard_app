@@ -60,28 +60,21 @@ class PromotionsController < ApplicationController
   end
 
   def regenerate
-    post = generate_posts(params[:platform] || "general", images: false).find { |content| content[:platform] == params[:platform] }
-    return render json: { success: false, error: "There is no post for that network." }, status: :unprocessable_entity unless post
+    return render json: { success: false, error: "There is no post for that network." }, status: :unprocessable_entity unless IMAGE_CONFIGS.key?(params[:platform])
 
-    render json: {
-      success: true,
-      text: helpers.plain_post_text(post[:content]),
-      title: helpers.plain_post_text(post[:title]),
-      hashtags: helpers.post_hashtags(post)
-    }
+    post = generate_posts(params[:platform], images: false).first
+    # A standard text is no reason to replace the one on the page.
+    return render json: { success: false, error: post[:problem] }, status: :service_unavailable if post[:problem]
+
+    render json: { success: true, text: post[:content], title: post[:title], hashtags: helpers.post_hashtags(post) }
   rescue StandardError => e
     Rails.logger.error "Failed to regenerate content: #{e.message}"
     render json: { success: false, error: "The new text couldn't be written. Try again in a moment." }, status: :internal_server_error
   end
 
   def regenerate_images
-    images = ImageGenerationService.new(
-      product: @product,
-      market: @user_market,
-      audience_type: params[:audience_type].presence || DEFAULTS[:audience_type],
-      message_tone: params[:message_tone].presence || DEFAULTS[:message_tone],
-      user: current_user
-    ).generate_images_for_platform(IMAGE_CONFIGS.fetch(params[:platform], IMAGE_CONFIGS["instagram"]))
+    config = IMAGE_CONFIGS.fetch(params[:platform], IMAGE_CONFIGS["instagram"])
+    images = ImageGenerationService.new(product: @product).generate_images_for_platform(config)
 
     render json: {
       success: true,

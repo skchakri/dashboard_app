@@ -1,9 +1,5 @@
 <%# locals: (totals:) -%>
-<dl class="border-line bg-line grid grid-cols-1 gap-px overflow-hidden rounded-xl border sm:grid-cols-3">
-  <div class="bg-surface flex flex-col p-5">
-    <dt class="text-muted text-sm font-medium">Estimated cost</dt>
-    <dd class="figure order-first mb-2"><%= cents(totals[:cost_cents]) %></dd>
-  </div>
+<dl class="border-line bg-line grid grid-cols-1 gap-px overflow-hidden rounded-xl border sm:grid-cols-2">
   <div class="bg-surface flex flex-col p-5">
     <dt class="text-muted text-sm font-medium"><%= "Request".pluralize(totals[:requests]) %></dt>
     <dd class="figure order-first mb-2"><%= number_with_delimiter(totals[:requests]) %></dd>

@@ -24,6 +24,9 @@ module DashboardApp
     # config.time_zone = "Central Time (US & Canada)"
     # config.eager_load_paths << Rails.root.join("extras")
 
+    # Whether posts are written with the Claude plan signed in on this computer. See ClaudeCode.
+    config.x.claude_plan = false
+
     # Auto-load services directory
     config.autoload_paths << Rails.root.join("app", "services")
   end

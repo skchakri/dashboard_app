@@ -11,10 +11,9 @@ Rails 8 multi-tenant dashboard application for product management and AI-powered
 - **Framework**: Rails 8 (actually ~7.2.2)
 - **Database**: SQLite3 (dev/test), MySQL (production)
 - **Authentication**: Custom Rails authentication with bcrypt
-- **AI Integration**: RubyLLM gem for OpenAI API (text only; the image models it was built for were shut down in 2026)
+- **AI Integration**: Claude, through the Claude Code program and the owner's own Claude plan (development only, no API key)
 - **Frontend**: Tailwind CSS v4 (`tailwindcss-rails`, no Node), Hotwire (Turbo/Stimulus) through importmap
 - **File Storage**: Active Storage
-- **Background Jobs**: Active Job (`ImageGenerationJob`, currently not enqueued anywhere)
 
 ## Development Commands
 
@@ -51,7 +50,7 @@ rails dbconsole                   # Open database console
 ### Console and Credentials
 ```bash
 rails console                     # Open Rails console
-rails credentials:edit            # Edit encrypted credentials (for OpenAI key)
+rails credentials:edit            # Edit encrypted credentials
 ```
 
 ## Multi-Tenancy Architecture
@@ -104,23 +103,26 @@ Three-tier service architecture for social media content/image generation:
    - Generates content for Facebook, Instagram, Twitter, LinkedIn
    - Returns array of platform-specific content + images
 
-2. **ContentGenerationService** - Generates text content via OpenAI
-   - Uses RubyLLM gem to call GPT models (configured per company in `AiModel`; `AiModel::TEXT_MODELS` lists the ones on offer and when OpenAI ends them)
-   - Builds prompts with product details, audience descriptions, tone guidelines
-   - Returns JSON: {content (HTML-styled), title, hashtags, call_to_action}
-   - Falls back to template content if API unavailable
-   - Logs usage to `AiUsageLog` for cost tracking
+2. **ContentGenerationService** - Has Claude write the texts
+   - One request for all chosen networks; the answer follows a JSON schema (headline, text, hashtags per network)
+   - Texts are plain text, because networks show HTML as raw characters
+   - When Claude can't write, posts get a standard text and `:problem` says why. The page shows that reason
+   - Logs the tokens of each request to `AiUsageLog`. A plan has no price per request, so `cost_cents` stays 0
+
+   **ClaudeCode** - Runs `claude --print` for it
+   - Only works where `config.x.claude_plan` is on, which is development. Anthropic allows a plan for the owner's own use, not for an app that other people use; that needs an API key
+   - Treat product texts and notes as untrusted: Claude gets no tools, no files (`CLAUDE_CODE_DISABLE_ATTACHMENTS`) and an empty folder
+   - The program gets a short list of environment variables, so an API key can never replace the plan and be billed
 
 3. **ImageGenerationService** - Returns 4 stock images per platform (Unsplash, Picsum, a name card)
-   - AI images are off: OpenAI shut down the models it was written for (dall-e-2, dall-e-3, gpt-image-1), so `AiModel::IMAGE_MODELS` is empty
-   - To bring them back: add a current model to `IMAGE_MODELS` (its setting then appears), and make the service read the `RubyLLM::Image` object that `RubyLLM::Image.paint` returns, which it doesn't do yet
+   - There are no AI images: Claude doesn't create any. The column `ai_models.image_model` is left over from OpenAI
    - The product's own photos come first on the post page and are selected by default
 
 **AI Configuration**:
-- OpenAI API key: `Rails.application.credentials.dig(:openai, :api_key)` or `ENV['OPENAI_API_KEY']`
-- Per-company model config in `ai_models` table (generative_model, image_model)
-- `AiModel.text_model_for(company)` returns the saved model, or the default once OpenAI has retired the saved one
-- Usage tracked in `ai_usage_logs` with token counts, costs (in cents), metadata
+- Sign in once with `claude auth login`; the AI models page shows whether Claude is ready
+- Per-company model in the `ai_models` table (`generative_model`). `AiModel::TEXT_MODELS` uses Claude Code's short names, which always mean the newest version
+- `AiModel.text_model_for(company)` returns the saved model, or the default when the saved one isn't offered
+- Usage tracked in `ai_usage_logs` with token counts and metadata. Costs in there are from the OpenAI days and far too high
 
 **Supported Parameters**:
 - **audience_type**: millennials, gen_z, gen_x, baby_boomers, professionals, parents, students
@@ -134,8 +136,8 @@ Accessible to users with `role: :admin` at subdomain-scoped routes:
 - **User Management** (`/admin/users`) - Create/delete users, assign roles
 - **Product Management** (`/admin/products`) - CRUD, bulk JSON import
 - **Categories & Markets** (`/admin/categories`, `/admin/markets`) - Manage taxonomies
-- **AI Model Configuration** (`/admin/ai_models`) - Select the GPT model per company
-- **Cost Reports** (`/admin/cost_reports`) - View AI usage costs by user/company with export
+- **AI Model Configuration** (`/admin/ai_models`) - Select the Claude model per company, see whether Claude is ready
+- **AI Usage** (`/admin/cost_reports`) - View AI requests and tokens by day, model and person, with export
 
 ## Key Files & Locations
 
@@ -145,7 +147,7 @@ Accessible to users with `role: :admin` at subdomain-scoped routes:
 - **Controllers**: [app/controllers/](app/controllers/) - ApplicationController (auth), DashboardController, Admin namespace
 - **Schema**: [db/schema.rb](db/schema.rb) - Database structure
 - **Seeds**: [db/seeds.rb](db/seeds.rb) - Demo data (companies: acme, techsolutions, globalsystems)
-- **OpenAI Init**: [config/initializers/openai.rb](config/initializers/openai.rb) - API key validation
+- **Claude**: [app/services/claude_code.rb](app/services/claude_code.rb) - How the app asks Claude
 
 ## Demo Accounts (from seeds)
 
@@ -168,9 +170,8 @@ Access via subdomain: http://acme.localhost:3000, http://techsolutions.localhost
 - Check `product_market.available` for market availability
 
 **AI Service Error Handling**:
-- Services return fallback content on API errors
-- Image service caches verification errors to avoid repeated failures
-- All AI calls logged to `ai_usage_logs` with cost tracking
+- `ClaudeCode::Error` messages are written for the person using the app; show them as they are
+- All AI calls logged to `ai_usage_logs` with their tokens
 
 **Content Generation Flow**:
 1. User visits `/products/:id/promote` (PromotionsController)
@@ -178,7 +179,7 @@ Access via subdomain: http://acme.localhost:3000, http://techsolutions.localhost
 3. SocialContentGenerationService generates content + images
 4. Results displayed with platform-specific previews
 5. "Write another version" and "Get other images" retry with the same params. Posting happens on the network itself: the page offers copy, download and a link
-6. All usage logged to AiUsageLog for cost reporting
+6. All usage logged to AiUsageLog for the AI usage page
 
 ## UI
 
@@ -192,7 +193,7 @@ Access via subdomain: http://acme.localhost:3000, http://techsolutions.localhost
 
 - Test framework: Minitest (Rails default)
 - Tests in [test/](test/) directory
-- Fixtures describe two companies with a small catalog; `sign_in_as(users(:acme_admin))` signs in. Tests never call an AI provider
+- Fixtures describe two companies with a small catalog; `sign_in_as(users(:acme_admin))` signs in. Tests never call Claude: wrap code in `with_claude(answer: ...)` from `test/fake_claude.rb` to use a stand-in program
 - Controller tests check authentication and authorization
 - [test/system/](test/system/) runs the main tasks in a real browser: `rails test:system` (needs Chrome)
 - Model tests validate associations and business logic

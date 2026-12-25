@@ -7,13 +7,14 @@ class Admin::CostReportsControllerTest < ActionDispatch::IntegrationTest
   test "every figure covers the chosen period and only this company" do
     get admin_cost_reports_path
     assert_response :success
-    assert_select "dd", "$0.42"
-    assert_select "tbody td[data-label=Cost]", text: "$0.42", count: 2
-    assert_no_match "$77.77", response.body
+    assert_select "dd", "1"
+    assert_select "dd", "1.5K"
+    assert_select "tbody td[data-label=Requests]", text: "1", count: 2
+    assert_select "tbody td[data-label=Tokens]", text: "1,500", count: 2
 
     get admin_cost_reports_path(date_range: "90_days")
-    assert_select "dd", "$5.42"
-    assert_select "tbody td[data-label=Cost]", text: "$5.42", count: 1
+    assert_select "dd", "1 for text, 1 for images"
+    assert_select "tbody td[data-label=Requests]", text: "2", count: 1
   end
 
   test "charts every day, including days without usage" do

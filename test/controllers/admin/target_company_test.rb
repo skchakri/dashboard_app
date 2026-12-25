@@ -23,10 +23,10 @@ class Admin::TargetCompanyTest < ActionDispatch::IntegrationTest
   end
 
   test "changes stay in the chosen company" do
-    patch admin_ai_models_path(company_id: companies(:tech).id), params: { ai_models: { generative_model: "gpt-4o" } }
+    patch admin_ai_models_path(company_id: companies(:tech).id), params: { ai_models: { generative_model: "sonnet" } }
 
     assert_redirected_to admin_ai_models_path(company_id: companies(:tech).id)
-    assert_equal "gpt-4o", AiModel.find_by!(company: companies(:tech)).generative_model
+    assert_equal "sonnet", AiModel.find_by!(company: companies(:tech)).generative_model
   end
 
   test "other admins can't switch company" do

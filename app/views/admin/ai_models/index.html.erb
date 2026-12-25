@@ -1,34 +1,40 @@
-<%= page_header "AI models", intro: "Choose what writes the posts for #{@target_company.name}. Better models cost more per post." %>
+<%= page_header "AI models", intro: "Choose which Claude model writes the posts for #{@target_company.name}." %>
 
 <%= render "admin/shared/company_banner", path: admin_ai_models_path %>
 
-<% if @retired_text_model %>
-  <p class="bg-warn-soft text-warn-ink mb-6 flex max-w-3xl items-start gap-3 rounded-lg px-4 py-3 text-sm font-medium">
+<% if @problem %>
+  <p class="bg-warn-soft text-warn-ink mb-7 flex max-w-3xl items-start gap-3 rounded-lg px-4 py-3 text-sm font-medium">
     <%= icon "triangle-alert" %>
-    <span>The model you chose before, <%= @retired_text_model %>, no longer exists. <%= AiModel::TEXT_MODELS.find { |model| model[:id] == @text_model }[:name] %> writes the posts until you save another choice.</span>
+    <span>Posts get a standard text right now. <%= @problem %></span>
+  </p>
+<% else %>
+  <p class="mb-7 flex max-w-3xl items-start gap-3 text-sm font-medium">
+    <%= icon "circle-check", class: "text-primary" %>
+    <span>Claude is ready. Posts count toward the usage limits of the <%= [ "Claude", @plan.presence, "plan" ].compact.join(" ") %> signed in on this computer.</span>
   </p>
 <% end %>
 
 <%= form_with url: admin_ai_models_path, method: :patch, scope: :ai_models, class: "max-w-3xl" do |f| %>
   <fieldset>
-    <legend class="mb-3 text-lg font-bold">Text</legend>
-    <%= render "choices", f: f, setting: :generative_model, models: AiModel::TEXT_MODELS, selected: @text_model %>
+    <legend class="mb-3 text-lg font-bold">Which model writes the posts?</legend>
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <% AiModel::TEXT_MODELS.each do |model| %>
+        <div class="choice">
+          <%= f.radio_button :generative_model, model[:id], checked: @text_model == model[:id], required: true, "aria-describedby": "#{model[:id]}-description" %>
+          <%= f.label :generative_model, model[:name], value: model[:id], class: "pointer-events-none font-semibold" %>
+          <span id="<%= model[:id] %>-description" class="text-muted pointer-events-none mt-0.5"><%= model[:description] %></span>
+        </div>
+      <% end %>
+    </div>
+    <% if @retired_text_model %>
+      <p class="field-hint">You chose <%= @retired_text_model %> before, which this app no longer uses.</p>
+    <% end %>
   </fieldset>
 
-  <% if AiModel::IMAGE_MODELS.any? %>
-    <fieldset class="mt-9">
-      <legend class="mb-3 text-lg font-bold">Images</legend>
-      <%= render "choices", f: f, setting: :image_model, selected: @image_model,
-            models: AiModel::IMAGE_MODELS + [ { id: AiModel::NO_IMAGE_MODEL, name: "No AI images", description: "Use product photos and stock photos" } ] %>
-    </fieldset>
-  <% end %>
-
-  <%= f.button "Save AI models", type: :submit, class: "btn btn-primary mt-7", data: { turbo_submits_with: "Saving" } %>
+  <%= f.button "Save AI model", type: :submit, class: "btn btn-primary mt-7", data: { turbo_submits_with: "Saving" } %>
 <% end %>
 
-<% if AiModel::IMAGE_MODELS.none? %>
-  <section class="mt-10 max-w-3xl" aria-labelledby="images-heading">
-    <h2 id="images-heading" class="text-lg font-bold">Images</h2>
-    <p class="text-muted mt-1 max-w-prose">AI images aren't available, because OpenAI has shut down the image models this app was built for. Posts use the product's own photos and stock photos instead.</p>
-  </section>
-<% end %>
+<section class="mt-10 max-w-3xl" aria-labelledby="images-heading">
+  <h2 id="images-heading" class="text-lg font-bold">Images</h2>
+  <p class="text-muted mt-1 max-w-prose">Claude doesn't create images. Posts use the product's own photos and stock photos.</p>
+</section>

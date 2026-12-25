@@ -1,4 +1,4 @@
-<%= page_header @user.email, back: { label: "AI costs", path: admin_cost_reports_path(date_range: @date_range) } do %>
+<%= page_header @user.email, back: { label: "AI usage", path: admin_cost_reports_path(date_range: @date_range) } do %>
   <%= render "filters", path: admin_cost_reports_user_path(@user) %>
 <% end %>
 
@@ -14,10 +14,9 @@
             <summary class="hover:bg-sunken flex min-h-14 items-center gap-4 px-5 py-3 marker:content-none group-open:border-b group-open:border-line">
               <%= icon "chevron-right", size: 18, class: "text-muted transition-transform duration-150 group-open:rotate-90" %>
               <span class="min-w-0 flex-1">
-                <span class="flex items-center gap-2 font-semibold"><%= platform_icon(log.platform, size: 16) %> <%= platform_name(log.platform) %> <%= log.model_type %></span>
+                <span class="flex items-center gap-2 font-semibold"><%= platform_icon(log.platform, size: 16) %> <%= log.model_type.capitalize %> for <%= platform_name(log.platform) %></span>
                 <span class="text-muted block text-sm"><%= tag.time log.created_at.strftime("%b %-d, %Y at %H:%M"), datetime: log.created_at.iso8601 %> with <span class="whitespace-nowrap"><%= log.ai_model %></span></span>
               </span>
-              <span class="font-medium tabular-nums"><%= cents(log.cost_cents) %></span>
             </summary>
             <div class="bg-canvas space-y-5 px-5 py-5 text-sm">
               <% if log.model_type == "text" %>

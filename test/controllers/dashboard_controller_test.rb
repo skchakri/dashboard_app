@@ -50,8 +50,9 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_match "2 Active products of 3 in the catalog", page_text.gsub(/Active products 2/, "2 Active products")
-    assert_match "$0.42", page_text
-    assert_no_match "$77.77", page_text
+    assert_select "dl div", /AI request\s+1\s+Last 30 days/
+    assert_select "li", /Text for Facebook/
+    assert_select "li", { text: /Text for LinkedIn/, count: 0 }
     assert_match "1 product with 10 or fewer in stock", page_text
     assert_match "1 product without an image", page_text
     assert_match "1 product not available in any market", page_text

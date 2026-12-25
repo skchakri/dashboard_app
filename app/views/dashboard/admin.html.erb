@@ -1,6 +1,6 @@
 <%
-  cost_change = if @previous_ai_cost_cents.positive?
-    percent = ((@ai_cost_cents - @previous_ai_cost_cents) * 100.0 / @previous_ai_cost_cents).round
+  usage_change = if @previous_ai_requests.positive?
+    percent = ((@ai_requests - @previous_ai_requests) * 100.0 / @previous_ai_requests).round
     percent.zero? ? "Same as the 30 days before" : "#{percent.abs}% #{percent.positive? ? "more" : "less"} than the 30 days before"
   else
     "Last 30 days"
@@ -30,9 +30,9 @@
     <dd class="text-muted text-sm"><%= pluralize(@admin_count, "admin") %></dd>
   </div>
   <div class="bg-surface flex flex-col p-5">
-    <dt class="text-muted text-sm font-medium">Estimated AI cost</dt>
-    <dd class="figure order-first mb-2"><%= cents(@ai_cost_cents) %></dd>
-    <dd class="text-muted text-sm"><%= cost_change %></dd>
+    <dt class="text-muted text-sm font-medium"><%= "AI request".pluralize(@ai_requests) %></dt>
+    <dd class="figure order-first mb-2"><%= number_with_delimiter(@ai_requests) %></dd>
+    <dd class="text-muted text-sm"><%= usage_change %></dd>
   </div>
 </dl>
 
@@ -80,7 +80,7 @@
   <section aria-labelledby="ai-heading">
     <div class="flex items-baseline justify-between gap-4">
       <h2 id="ai-heading" class="text-lg font-bold">Latest AI requests</h2>
-      <%= link_to "See all costs", admin_cost_reports_path, class: "link text-sm" %>
+      <%= link_to "See AI usage", admin_cost_reports_path, class: "link text-sm" %>
     </div>
     <div class="panel mt-3">
       <% if @recent_usage.any? %>
@@ -89,15 +89,14 @@
             <li class="flex items-center gap-3.5 px-5 py-3">
               <span class="text-muted"><%= platform_icon(log.platform, size: 18) %></span>
               <span class="min-w-0 flex-1">
-                <span class="block truncate font-medium"><%= platform_name(log.platform) %> <%= log.model_type %></span>
+                <span class="block truncate font-medium"><%= log.model_type.capitalize %> for <%= platform_name(log.platform) %></span>
                 <span class="text-muted block truncate text-sm"><%= log.user.display_name %>, <%= time_ago_in_words(log.created_at) %> ago</span>
               </span>
-              <span class="text-sm tabular-nums"><%= cents(log.cost_cents) %></span>
             </li>
           <% end %>
         </ul>
       <% else %>
-        <%= render "shared/empty_state", icon_name: "sparkles", title: "No AI requests yet", text: "When someone creates a post with AI, it's listed here with what it cost." %>
+        <%= render "shared/empty_state", icon_name: "sparkles", title: "No AI requests yet", text: "When someone creates a post with AI, it's listed here." %>
       <% end %>
     </div>
   </section>

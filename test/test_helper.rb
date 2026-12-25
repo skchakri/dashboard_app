@@ -2,18 +2,12 @@ ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
 require "minitest/mock"
-
-# Tests must never reach a paid API, even on a machine that has a real key configured.
-module NoLlmClient
-  private
-
-  def initialize_llm_client = nil
-end
-ContentGenerationService.prepend(NoLlmClient)
-ImageGenerationService.prepend(NoLlmClient)
+require_relative "fake_claude"
 
 module ActiveSupport
   class TestCase
+    include FakeClaudeHelper
+
     # Run tests in parallel with specified workers
     parallelize(workers: :number_of_processors)
 

@@ -21,6 +21,28 @@ class MainTasksTest < ApplicationSystemTestCase
     assert_field "Instagram text", with: "Fresh from our workshop"
   end
 
+  test "having Claude write a post, then another version" do
+    sign_in_as users(:acme_user)
+    visit promote_product_path(products(:laptop))
+    choose "X (Twitter)", allow_label_click: true
+
+    with_claude(answer: { twitter: claude_post("First idea\n\n#Laptop") }) { click_on("Create post").then { assert_text "Your post is ready" } }
+    assert_field "X (Twitter) text", with: "First idea\n\n#Laptop"
+    assert_no_text "standard text"
+
+    with_claude(answer: { twitter: claude_post("Second idea", headline: "Fresh start") }) do
+      click_on "Write another version"
+      assert_field "X (Twitter) text", with: "Second idea"
+      assert_text "Headline idea: Fresh start"
+    end
+
+    with_claude(output: claude_error("You've hit your session limit · resets 3:45pm")) do
+      click_on "Write another version"
+      assert_text "You've hit your session limit · resets 3:45pm"
+      assert_field "X (Twitter) text", with: "Second idea"
+    end
+  end
+
   test "deleting a product only after confirming" do
     sign_in_as users(:acme_admin)
     visit admin_products_path

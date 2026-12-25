@@ -2,7 +2,7 @@
 <%
   platform = post[:platform]
   name = platform_name(platform)
-  text = plain_post_text(post[:content])
+  text = post[:content]
   images = product_photos(@product) + post[:images].to_a
   image_first = platform == "instagram"
   aspect = platform == "instagram" ? "aspect-square" : "aspect-[1.91/1]"
@@ -24,7 +24,7 @@
         <button type="button" class="btn btn-quiet -mr-3" data-action="post#rewrite"><%= icon "refresh-cw", size: 18 %> Write another version</button>
       </div>
       <% if post[:title].present? %>
-        <p class="text-muted mt-1 text-sm">Headline idea: <span class="text-ink" data-post-target="title"><%= plain_post_text(post[:title]) %></span></p>
+        <p class="text-muted mt-1 text-sm">Headline idea: <span class="text-ink" data-post-target="title"><%= post[:title] %></span></p>
       <% else %>
         <span data-post-target="title" hidden></span>
       <% end %>

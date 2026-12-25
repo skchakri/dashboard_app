@@ -30,8 +30,8 @@ class DashboardController < ApplicationController
     @low_stock_products = products.low_stock.with_display_data.order(:stock_quantity, :base_name).limit(5)
 
     usage = AiUsageLog.for_company(current_company)
-    @ai_cost_cents = usage.where(created_at: AI_PERIOD.ago..).sum(:cost_cents)
-    @previous_ai_cost_cents = usage.where(created_at: (AI_PERIOD * 2).ago...AI_PERIOD.ago).sum(:cost_cents)
+    @ai_requests = usage.where(created_at: AI_PERIOD.ago..).count
+    @previous_ai_requests = usage.where(created_at: (AI_PERIOD * 2).ago...AI_PERIOD.ago).count
     @recent_usage = usage.recent.includes(:user).limit(6)
   end
 end

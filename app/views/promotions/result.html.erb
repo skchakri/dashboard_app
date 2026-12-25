@@ -1,11 +1,19 @@
 <%
   tone = PromotionsController::TONES.find { |option| option[:id] == @settings[:message_tone] }
   audience = PromotionsController::AUDIENCES.find { |option| option[:id] == @settings[:audience_type] }
-  written_for = [ ("Written for #{audience[:name]}" if audience), ("in a #{tone[:name].downcase.sub(" & ", " and ")} tone" if tone) ].compact.join(" ")
+  tone_words = tone[:name].downcase.sub(" & ", " and ") if tone
+  written_for = [ ("Written for #{audience[:name]}" if audience), ("in #{tone_words.start_with?(/[aeiou]/) ? "an" : "a"} #{tone_words} tone" if tone) ].compact.join(" ")
 %>
 <%= page_header @posts.many? ? "Your posts are ready" : "Your post is ready",
       intro: [ @product.display_name(@user_market), written_for.presence ].compact.join(". ") + ".",
       back: { label: "Change the brief", path: promote_product_path(@product, @settings) } %>
+
+<% if (problem = @posts.first[:problem]) %>
+  <p class="bg-warn-soft text-warn-ink mb-7 flex max-w-3xl items-start gap-3 rounded-lg px-4 py-3 text-sm font-medium">
+    <%= icon "triangle-alert" %>
+    <span>Claude couldn't write <%= @posts.many? ? "these posts, so they have standard texts" : "this post, so it has a standard text" %>. <%= problem %></span>
+  </p>
+<% end %>
 
 <div data-controller="tabs">
   <% if @posts.many? %>

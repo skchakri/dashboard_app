@@ -17,11 +17,11 @@ class Admin::CostReportsController < ApplicationController
     logs = AiUsageLog.for_company(@target_company).by_date_range(@start_date, @end_date)
 
     @totals = usage_totals(logs)
-    @daily_costs = daily_costs(logs)
+    @daily_requests = daily_requests(logs)
     @model_usage = logs
       .group(:ai_model, :model_type)
-      .select("ai_model, model_type, COUNT(*) as request_count, SUM(cost_cents) as total_cost_cents")
-      .order("total_cost_cents DESC")
+      .select("ai_model, model_type, COUNT(*) as request_count, SUM(input_tokens + output_tokens) as total_tokens")
+      .order("request_count DESC")
 
     @user_usage = paginate(logs.usage_by_user, total: logs.distinct.count(:user_id))
   end
@@ -59,7 +59,6 @@ class Admin::CostReportsController < ApplicationController
 
   def usage_totals(logs)
     {
-      cost_cents: logs.sum(:cost_cents),
       requests: logs.count,
       text_requests: logs.text_generation.count,
       image_requests: logs.image_generation.count,
@@ -68,10 +67,10 @@ class Admin::CostReportsController < ApplicationController
     }
   end
 
-  # Cost per day, with days that had no usage filled in as zero
-  def daily_costs(logs)
-    costs = logs.group("DATE(created_at)").sum(:cost_cents).transform_keys(&:to_date)
-    (@start_date.to_date..@end_date.to_date).index_with { |date| costs.fetch(date, 0) }
+  # Requests per day, with days that had none filled in as zero
+  def daily_requests(logs)
+    requests = logs.group("DATE(created_at)").count.transform_keys(&:to_date)
+    (@start_date.to_date..@end_date.to_date).index_with { |date| requests.fetch(date, 0) }
   end
 
   def calculate_date_range(range)

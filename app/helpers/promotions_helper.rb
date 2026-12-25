@@ -14,7 +14,6 @@ module PromotionsHelper
 
   IMAGE_SOURCES = {
     "product_photo" => "Product photo",
-    "ai_generated" => "AI image",
     "stock_photo" => "Stock photo",
     "generic_photo" => "Stock photo",
     "generated_placeholder" => "Sample photo",
@@ -22,7 +21,7 @@ module PromotionsHelper
   }.freeze
 
   def platform_name(platform)
-    PLATFORMS.dig(platform.to_s, :name) || "General"
+    PLATFORMS.dig(platform.to_s, :name) || "all networks"
   end
 
   def image_source_label(image)
@@ -40,12 +39,5 @@ module PromotionsHelper
   # Networks end a hashtag at the first space or hyphen, so "united states" has to be joined up.
   def post_hashtags(post)
     Array(post[:hashtags]).map { |hashtag| hashtag.to_s.gsub(/[^\p{L}\p{N}_]/, "") }.reject(&:blank?).uniq
-  end
-
-  # The writer returns HTML, but social networks only take plain text. Showing plain text
-  # means the editor, the character count and the clipboard all match what gets posted.
-  def plain_post_text(html)
-    text = html.to_s.gsub(%r{<br\s*/?>|</(p|div|li|h[1-6])>}i, "\n")
-    CGI.unescapeHTML(strip_tags(text)).gsub(/\n{3,}/, "\n\n").strip
   end
 end

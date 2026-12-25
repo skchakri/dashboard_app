@@ -26,18 +26,34 @@ class PromotionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "textarea[name=custom_message]", /Free wrapping/
   end
 
-  test "shows the post as the plain text that will be published" do
-    post promote_product_path(@product), params: BRIEF
+  test "shows the post exactly as Claude wrote it" do
+    text = "We <3 this laptop & so will you: 5 < 6\n\n#Laptop"
+
+    with_claude(answer: { twitter: claude_post(text, headline: "Work & play") }) do |claude|
+      post promote_product_path(@product), params: BRIEF
+      assert_includes claude.prompt, "Free wrapping"
+    end
 
     assert_response :success
     assert_select "textarea", 1 do |(textarea)|
-      assert_match "Professional Laptop US Edition", textarea.text
-      assert_no_match(/<[a-z]/, textarea.text)
+      assert_equal text, textarea.text.delete_prefix("\n")
     end
+    assert_select "[data-post-target=title]", "Work & play"
+    assert_match "Written for Parents in a humorous and playful tone.", page_text
+    assert_no_match "standard text", page_text
     assert_select "[role=tab]", 0
     assert_select "a", text: /Change the brief/ do |(link)|
       assert_includes link["href"], "message_tone=humorous"
     end
+  end
+
+  test "says why a post has a standard text" do
+    with_claude(output: claude_error("You've hit your session limit · resets 3:45pm")) do
+      post promote_product_path(@product), params: BRIEF
+    end
+
+    assert_match "Claude couldn't write this post, so it has a standard text. Claude Code reported: You've hit your session limit · resets 3:45pm", page_text
+    assert_select "textarea", /Professional Laptop US Edition/
   end
 
   test "suggests the product's own photo before any other image" do
@@ -67,18 +83,32 @@ class PromotionsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match "secret detail", response.body
   end
 
-  test "rewriting returns plain text and doesn't pay for new images" do
-    ImageGenerationService.class_eval { alias_method :original_generate, :generate_images_for_platform }
-    ImageGenerationService.define_method(:generate_images_for_platform) { |*| raise "generated images" }
-
-    post regenerate_product_path(@product), params: BRIEF.merge(platform: "twitter"), as: :json
+  test "rewriting returns a new text with hashtags that work" do
+    with_claude(answer: { twitter: claude_post("Another take", headline: "New", hashtags: [ "#work-life", "Laptop" ]) }) do
+      post regenerate_product_path(@product), params: BRIEF.merge(platform: "twitter"), as: :json
+    end
 
     assert_response :success
-    assert response.parsed_body["success"]
-    assert_no_match(/<[a-z]/, response.parsed_body["text"])
-    assert(response.parsed_body["hashtags"].all? { |hashtag| hashtag.match?(/\A[\p{L}\p{N}_]+\z/) })
-  ensure
-    ImageGenerationService.class_eval { alias_method :generate_images_for_platform, :original_generate }
+    assert_equal({ "success" => true, "text" => "Another take", "title" => "New", "hashtags" => %w[worklife Laptop] }, response.parsed_body)
+  end
+
+  test "rewriting for an unknown network doesn't bother Claude" do
+    with_claude(answer: {}) do |claude|
+      [ "myspace", nil ].each { |platform| post regenerate_product_path(@product), params: BRIEF.merge(platform: platform), as: :json }
+      assert_not claude.asked?
+    end
+
+    assert_response :unprocessable_entity
+    assert_equal "There is no post for that network.", response.parsed_body["error"]
+  end
+
+  test "rewriting never replaces a text with a standard one" do
+    with_claude(auth_method: "none") do
+      post regenerate_product_path(@product), params: BRIEF.merge(platform: "twitter"), as: :json
+    end
+
+    assert_response :service_unavailable
+    assert_equal({ "success" => false, "error" => ClaudeCode::SIGNED_OUT }, response.parsed_body)
   end
 
   test "returns other images with a readable source" do

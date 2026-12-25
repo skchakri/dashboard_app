@@ -1,4 +1,4 @@
-<%= page_header "AI costs", intro: "What AI text and images cost #{@target_company.name}, estimated from usage." do %>
+<%= page_header "AI usage", intro: "How much #{@target_company.name} uses AI. Posts written by Claude count toward your Claude plan's usage limits." do %>
   <%= render "filters", path: admin_cost_reports_path %>
   <%= link_to admin_cost_reports_export_path(format: :csv, date_range: @date_range), class: "btn btn-secondary", data: { turbo: false } do %>
     <%= icon "download", size: 18 %> Export CSV
@@ -11,11 +11,11 @@
 
 <% if @totals[:requests].zero? %>
   <div class="panel mt-7">
-    <%= render "shared/empty_state", icon_name: "chart-column", title: "No AI requests in this period", text: "Costs appear here as soon as someone creates a post with AI. Try a longer period to see older requests." %>
+    <%= render "shared/empty_state", icon_name: "chart-column", title: "No AI requests in this period", text: "Requests appear here as soon as someone creates a post with AI. Try a longer period to see older requests." %>
   </div>
 <% else %>
   <div class="panel mt-7 p-5">
-    <%= render "daily_chart", costs: @daily_costs %>
+    <%= render "daily_chart", requests: @daily_requests %>
   </div>
 
   <div class="mt-9 grid grid-cols-1 gap-x-8 gap-y-9 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
@@ -27,7 +27,7 @@
             <tr>
               <th scope="col">Model</th>
               <th scope="col" class="num">Requests</th>
-              <th scope="col" class="num">Cost</th>
+              <th scope="col" class="num">Tokens</th>
             </tr>
           </thead>
           <tbody>
@@ -35,7 +35,7 @@
               <tr>
                 <td class="cell-lead"><span class="font-semibold"><%= usage.ai_model %></span> <span class="text-muted"><%= usage.model_type %></span></td>
                 <td data-label="Requests" class="num"><%= number_with_delimiter(usage.request_count) %></td>
-                <td data-label="Cost" class="num"><%= cents(usage.total_cost_cents) %></td>
+                <td data-label="Tokens" class="num"><%= number_with_delimiter(usage.total_tokens.to_i) %></td>
               </tr>
             <% end %>
           </tbody>
@@ -50,18 +50,16 @@
           <thead>
             <tr>
               <th scope="col">Person</th>
-              <th scope="col" class="num">Text</th>
-              <th scope="col" class="num">Images</th>
-              <th scope="col" class="num">Cost</th>
+              <th scope="col" class="num">Requests</th>
+              <th scope="col" class="num">Tokens</th>
             </tr>
           </thead>
           <tbody>
             <% @user_usage.each do |usage| %>
               <tr>
                 <td class="cell-lead"><%= link_to usage.email, admin_cost_reports_user_path(usage.user_id, date_range: @date_range), class: "link wrap-anywhere" %></td>
-                <td data-label="Text" class="num"><%= number_with_delimiter(usage.text_requests) %></td>
-                <td data-label="Images" class="num"><%= number_with_delimiter(usage.image_requests) %></td>
-                <td data-label="Cost" class="num"><%= cents(usage.total_cost_cents) %></td>
+                <td data-label="Requests" class="num"><%= number_with_delimiter(usage.request_count) %></td>
+                <td data-label="Tokens" class="num"><%= number_with_delimiter(usage.total_tokens.to_i) %></td>
               </tr>
             <% end %>
           </tbody>

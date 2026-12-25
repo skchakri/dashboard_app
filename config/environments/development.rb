@@ -76,6 +76,10 @@ Rails.application.configure do
   # Raise error when a before_action's only/except options reference missing actions.
   config.action_controller.raise_on_missing_callback_actions = true
 
+  # Write posts with the Claude plan its owner is signed in with on this computer. Anthropic allows
+  # that for the owner's own use only, so leave this off wherever other people use the app.
+  config.x.claude_plan = true
+
   # Configure subdomain detection for localhost development
   # This tells Rails to treat "localhost" as having 0 domain levels
   # so "acme.localhost" will be parsed as subdomain: "acme", domain: "localhost"

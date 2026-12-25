@@ -20,7 +20,7 @@ module ApplicationHelper
         { label: "Overview", path: admin_dashboard_path, icon: "layout-dashboard", controllers: %w[dashboard] },
         { label: "Products", path: admin_products_path, icon: "package", controllers: %w[admin/products promotions] },
         { label: "People", path: admin_users_path, icon: "users", controllers: %w[admin/users] },
-        { label: "AI costs", path: admin_cost_reports_path, icon: "chart-column", controllers: %w[admin/cost_reports] },
+        { label: "AI usage", path: admin_cost_reports_path, icon: "chart-column", controllers: %w[admin/cost_reports] },
         { label: "AI models", path: admin_ai_models_path, icon: "sparkles", controllers: %w[admin/ai_models] }
       ]
     else
@@ -32,10 +32,6 @@ module ApplicationHelper
   def money(amount, currency = nil)
     code = currency.to_s.upcase
     number_to_currency(amount, unit: code.blank? ? "$" : CURRENCY_SYMBOLS.fetch(code, "#{code} "))
-  end
-
-  def cents(amount)
-    number_to_currency(amount.to_i / 100.0)
   end
 
   # "January 6, 2027"

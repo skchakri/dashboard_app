@@ -19,11 +19,11 @@ A modern dashboard application built with Rails 8, featuring authentication, rol
 - **Create a post**: choose a network, an audience and a tone, then copy the text and download an image
 
 ### For admins
-- **Overview**: products, people, AI cost, and what needs attention
+- **Overview**: products, people, AI requests, and what needs attention
 - **Products**: add, edit and import products, with prices and texts per market
 - **People**: add and remove the company's accounts
-- **AI costs**: cost per day, model and person, with a CSV export
-- **AI models**: which model writes the posts
+- **AI usage**: requests and tokens per day, model and person, with a CSV export
+- **AI models**: which Claude model writes the posts, and whether Claude is ready
 
 ## Getting Started
 
@@ -31,6 +31,7 @@ A modern dashboard application built with Rails 8, featuring authentication, rol
 - Ruby 3.1+
 - Rails 8+
 - SQLite3 (development) or MySQL (production)
+- [Claude Code](https://code.claude.com/docs/en/setup), signed in with a Claude plan, to have posts written by Claude
 
 ### Installation
 
@@ -92,6 +93,15 @@ Tech Solutions (techsolutions.localhost) and Global Systems (globalsystems.local
 - **Responsive Design**: Mobile-first approach
 
 ## Configuration
+
+### Posts written by Claude
+In development, posts are written by Claude through the Claude Code program on your computer, and count
+toward the usage limits of your own Claude plan. There is no API key to set up: install Claude Code, run
+`claude auth login`, and check the **AI models** page.
+
+Anthropic allows this for your own use only, not for an app that other people use. That's why it is off in
+production (`config.x.claude_plan`), where posts get a standard text. Writing with Claude there needs an API
+key, which this app doesn't support yet.
 
 ### Database
 - **Development/Test**: SQLite3
